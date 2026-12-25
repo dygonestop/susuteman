@@ -16,12 +16,6 @@
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
         body { margin: 0; padding: 0; background: var(--bg); font-family: 'Inter', system-ui, -apple-system, sans-serif; color: var(--text); overflow-x: hidden; }
         @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
-        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
-        @keyframes redPulse {
-            0%,100%{box-shadow:0 0 10px rgba(231,76,60,.5);border-color:#e74c3c;transform:scale(1.02)}
-            50%{box-shadow:0 0 25px rgba(231,76,60,.9);border-color:#ff0000;transform:scale(1.05)}
-        }
-        .input-card.red-pulse { animation: redPulse 1s ease-in-out infinite; z-index: 100; position: relative; }
         .error-field { border: 2px solid var(--danger) !important; background-color: #FFF5F5 !important; animation: shake .4s both; }
 
         .header-top-wrapper {
@@ -248,7 +242,7 @@
     <div id="games-menu" style="padding:24px;flex:1;overflow-y:auto;">
         <div onclick="startUrlGame('matematika')" style="padding:16px;background:#fafafa;border-radius:16px;margin-bottom:12px;cursor:pointer;"><b>Matematika Dulu</b></div>
         <div onclick="startUrlGame('feeder')" style="padding:16px;background:#fafafa;border-radius:16px;margin-bottom:12px;cursor:pointer;"><b>Feeder Strategy</b></div>
-        <div onclick="startUrlGame('snake')" style="padding:16px;background:#fafafa;border-radius:16px;cursor:pointer;"><b>Classic Snake</b></div>
+        <div onclick="startUrlGame('snake')" style="padding:16px;background:#fafafa;border-radius:16px;margin-bottom:12px;cursor:pointer;"><b>Classic Snake</b></div>
     </div>
     <div id="game-frame-container" style="display:none;flex:1;"><iframe id="game-iframe" style="width:100%;height:100%;border:none;"></iframe></div>
 </div>
@@ -260,7 +254,7 @@ let leafletMap = null, outletMarker = null, userMarker = null;
 
 const CONFIG = {
     WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbyMgcdyweEmIqvdi7BH549cfXURTREgsyqmnhkaN79ceIVXA91-VFjLJBOSHQkekQ3YSA/exec',
-    MENU_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQZGCGtu4xfKCj0zCGB2BldzF2fLjFCIOfVSXBAMeTM-3KGHfC9mZ_bhfaTnikwxd5427w4ULtotTJH/pub?gid=2132421401&single=true&output=csv',
+    MENU_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSSHLymnvYZzsLmCGEnOttQtqu9XHAgFzN0tWLS4VzlrnfVnh8xPlkOshmwNGlWP4c-g8ScLDTyt-Z-/pub?gid=0&single=true&output=csv',
     WARUNG_LOCATION: [-7.035972128242136, 110.45810052327253],
     WA_NUMBERS: { DINE_IN: '6289601522700', DELIVERY: '6289601522700' },
     TOKEN: 'dyg-access-v2',
@@ -331,21 +325,36 @@ function calculateOngkir(distMeter) {
     return 8000 + (Math.ceil(km - 5) * 2000);
 }
 
+function parsePrice(raw) {
+    const digits = String(raw || '').replace(/[^0-9]/g, '');
+    return parseInt(digits, 10) || 0;
+}
+
 async function loadMenu() {
     try {
         const csv = await (await fetch(CONFIG.MENU_CSV_URL)).text();
-        menuData = csv.split('\n').slice(1).map((row, i) => {
-            const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.replace(/^"|"$/g,'').trim());
-            return { id:'m'+i, kat:cols[0]||'', nama:cols[1]||'', harga:parseInt(cols[2])||0, deskripsi:cols[3]||'', foto:cols[4]||'', badge:cols[6]||'' };
-        }).filter(m => m.nama);
-        renderTabs(); renderMenu();
-    } catch (e) {}
+        menuData = csv.split(/\r?\n/).slice(1).map((row, i) => {
+            if (!row.trim()) return null;
+            const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.replace(/^"|"$/g, '').trim());
+            const nama = cols[0] || '';
+            const harga = parsePrice(cols[1]);
+            const deskripsi = cols[2] || '';
+            const kat = cols[3] || 'Lainnya';
+            const foto = cols[4] || '';
+            const badge = cols[6] || '';
+            return { id: 'm' + i, nama, harga, deskripsi, kat, foto, badge };
+        }).filter(m => m && m.nama);
+        renderTabs();
+        renderMenu();
+    } catch (e) {
+        console.error('Gagal memuat menu CSV:', e);
+    }
 }
 
 function renderTabs() {
     const cats = [...new Set(menuData.map(m => m.kat))];
     document.getElementById('cat-tabs').innerHTML = `<div class="tab active" onclick="filterByTab('ALL',this)">Semua</div>` +
-        cats.map(c => `<div class="tab" onclick="filterByTab('${c}',this)">${c}</div>`).join('');
+        cats.map(c => `<div class="tab" onclick="filterByTab('${c.replace(/'/g, "\\'")}',this)">${c}</div>`).join('');
 }
 
 function renderMenu(filterKat = 'ALL') {
@@ -415,7 +424,8 @@ function submitOrder() {
     const rows = cart.map(c => `- ${c.nama} (Rp ${c.harga.toLocaleString('id-ID')})`).join('\n');
     const maps = window.userLat ? `https://www.google.com/maps?q=${window.userLat},${window.userLng}` : '-';
     const msg = `Halo *Es Susu Teman SMG02 Sambiroto*!\nMode: *${currentMode || 'TAKE AWAY'}*\nNama: *${nama}*\n${addr ? 'Alamat: '+addr+'\n' : ''}GPS: ${maps}\nPesanan:\n${rows}\nCatatan: ${note}\nTotal: *Rp ${total}*`;
-    window.open(`https://wa.me/${CONFIG.WA_NUMBERS.DELIVERY}?text=${encodeURIComponent(msg)}`, '_blank');
+    const waTarget = currentMode === 'DELIVERY' ? CONFIG.WA_NUMBERS.DELIVERY : CONFIG.WA_NUMBERS.DINE_IN;
+    window.open(`https://wa.me/${waTarget}?text=${encodeURIComponent(msg)}`, '_blank');
     closeModal();
 }
 
@@ -467,7 +477,7 @@ function closeGames() { document.getElementById('modal-games').style.display='no
 function resetGameMenu() { document.getElementById('games-menu').style.display='block'; document.getElementById('game-frame-container').style.display='none'; document.getElementById('btn-back-games').style.display='none'; document.getElementById('game-iframe').src=''; }
 function openSaranKritik() { window.open('https://search.google.com/local/writereview?placeid=ChIJj4s4oMWLcC4REIr_BWkoLiI','_blank'); }
 function openBantuan() { window.open('https://wa.me/6289601522700?text=Halo%20Admin%20SMG02','_blank'); }
-function openIklanForm() { Swal.fire('Info Iklan','Hubungi WA 6289601522700 untuk paket iklan.','info'); }
+function openIklanForm() { Swal.fire('Info Iklan','Hubungi WA 089601522700 untuk paket iklan.','info'); }
 
 document.addEventListener('click', e => {
     const btn = e.target.closest('.info-btn');
