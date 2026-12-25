@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Es Susu Teman - Kasir</title>
+  <style>
+    html, body, iframe { margin: 0; padding: 0; width: 100%; height: 100%; border: 0; display: block; }
+    body { overflow: hidden; background: #f4f7f6; }
+  </style>
+</head>
+<body>
+  <iframe id="appFrame" allow="clipboard-read; clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <script>
+    const EXEC_URL = 'https://script.google.com/macros/s/AKfycbyQ5mBTekfLOAEFNTZSpisNDM5Fit31HwuCPQd1TypSFQnRv5HlhPj8_Rzz8DAIOV02EA/exec';
+    const params = new URLSearchParams(window.location.search);
+    const page = params.get('page') || 'pos';
+    const url = new URL(EXEC_URL);
+    url.searchParams.set('page', page);
+    document.getElementById('appFrame').src = url.toString();
+  </script>
+</body>
+</html>
