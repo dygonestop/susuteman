@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Es Susu Teman SMG02 | Hub &amp; Ongkir GPS</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <style>
+    :root {
+      --primary: #1B4332;
+      --primary-2: #2D6A4F;
+      --bg: #F8FBF8;
+      --text: #2D3436;
+      --muted: #636E72;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+    body { margin: 0; padding: 0 0 92px; background: var(--bg); font-family: 'Inter', system-ui, sans-serif; color: var(--text); }
+    .header-top {
+      background: var(--primary); padding: 14px 18px 20px; border-radius: 0 0 24px 24px;
+      color: #fff; display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 2000;
+    }
+    .brand { font-weight: 900; font-size: 14px; }
+    .sub { font-size: 11px; opacity: .85; margin-top: 2px; }
+    .badge { background: #fff; color: #D63031; padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 900; }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 14px 16px 24px; }
+    .promo {
+      margin: -8px 0 12px; background: linear-gradient(135deg, #fff9f0, #fff1d6);
+      border: 1.5px solid #f39c12; border-radius: 16px; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer;
+    }
+    .promo-pill { background: var(--primary); color: #fff; font-size: 10px; font-weight: 900; padding: 5px 10px; border-radius: 999px; }
+    .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 4px 0 10px; }
+    .mode-btn { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+    .mode-btn .icon {
+      width: 58px; height: 58px; border-radius: 18px; background: #fff; color: var(--primary);
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+      box-shadow: 0 8px 18px rgba(0,0,0,.06); margin-bottom: 6px;
+    }
+    .mode-btn.active .icon { background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff; }
+    .mode-btn span { font-size: 10px; font-weight: 800; text-align: center; }
+    #map { height: 180px; border-radius: 18px; border: 1px solid #e5e7eb; margin-bottom: 12px; background: #eef2f7; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.04); }
+    .meta {
+      display: flex; justify-content: space-between; gap: 8px; background: #f4f7f5;
+      border: 1px solid #dce6e0; border-radius: 14px; padding: 10px 14px; font-size: 12px; font-weight: 800; margin-bottom: 10px;
+    }
+    .field { background: #fff; border: 1.2px solid #eceff1; border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; }
+    .field label { display: block; font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+    .field input, .field textarea { width: 100%; border: none; font-size: 13px; font-weight: 600; background: transparent; color: var(--text); }
+    .btn-wa {
+      width: 100%; border: none; border-radius: 14px; padding: 14px 16px;
+      background: var(--primary); color: #fff; font-weight: 900; font-size: 13px; cursor: pointer;
+    }
+    .gate {
+      position: fixed; inset: 0; background: #fff; z-index: 9999;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .gate.hide { display: none; }
+    .gate-box { max-width: 380px; width: 100%; text-align: center; }
+    .gate-icon {
+      width: 110px; height: 110px; margin: 0 auto 16px; border-radius: 50%;
+      background: #e8f5e9; color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 40px;
+    }
+    .btn-soft { width: 100%; margin-top: 10px; border: 1px solid #cbd5e1; border-radius: 14px; padding: 12px; background: #f8fafc; font-weight: 800; cursor: pointer; }
+    .hidden { display: none !important; }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: #fff;
+      border-top: 1px solid #eceff1; display: flex; justify-content: space-around; align-items: center; z-index: 3000;
+    }
+    .nav-item { flex: 1; text-align: center; color: #94a3b8; cursor: pointer; text-decoration: none; }
+    .nav-item.active { color: var(--primary); }
+    .nav-item i { display: block; font-size: 18px; margin-bottom: 4px; }
+    .nav-item div { font-size: 9px; font-weight: 900; }
+  </style>
+</head>
+<body>
+  <div id="gate" class="gate">
+    <div class="gate-box">
+      <div class="gate-icon"><i class="fa-solid fa-location-dot"></i></div>
+      <h2 style="margin:0 0 8px; font-weight:900;">Es Susu Teman SMG02</h2>
+      <p style="margin:0 0 14px; font-size:13px; color:var(--muted); line-height:1.5;">
+        Izinkan lokasi untuk hitung jarak &amp; estimasi ongkir Delivery dari Sambiroto.
+      </p>
+      <p id="gateMsg" style="margin:0 0 12px; font-size:12px; font-weight:700; color:#b45309; display:none;"></p>
+      <button type="button" id="btnAllow" class="btn-wa">IZINKAN LOKASI &amp; MASUK HUB</button>
+      <button type="button" id="btnSkip" class="btn-soft">Lanjut Tanpa GPS</button>
+    </div>
+  </div>
+
+  <header class="header-top">
+    <div>
+      <div class="brand">Es Susu Teman • SMG02</div>
+      <div class="sub">Sambiroto Hub • WA 089601522700</div>
+    </div>
+    <span class="badge">SMG02</span>
+  </header>
+
+  <main class="wrap">
+    <div class="promo" onclick="usePromo()">
+      <div>
+        <div style="font-size:10px; font-weight:900; color:#b45309;">PROMO VOUCHER BERJALAN</div>
+        <div id="promoText" style="font-size:13px; font-weight:800; margin-top:2px;">Memuat promo...</div>
+      </div>
+      <span id="promoCode" class="promo-pill">PAKAI</span>
+    </div>
+
+    <div class="modes">
+      <div id="mTake" class="mode-btn active" onclick="setMode('TAKE AWAY')">
+        <div class="icon"><i class="fa-solid fa-bag-shopping"></i></div>
+        <span>Take Away</span>
+      </div>
+      <div id="mDeliv" class="mode-btn" onclick="setMode('DELIVERY')">
+        <div class="icon"><i class="fa-solid fa-motorcycle"></i></div>
+        <span>Delivery</span>
+      </div>
+      <a class="mode-btn" href="member.html" style="text-decoration:none; color:inherit;">
+        <div class="icon"><i class="fa-solid fa-id-card"></i></div>
+        <span>Member</span>
+      </a>
+      <div class="mode-btn" onclick="requestGPS(false)">
+        <div class="icon"><i class="fa-solid fa-crosshairs"></i></div>
+        <span>Cek GPS</span>
+      </div>
+    </div>
+
+    <div id="map"></div>
+
+    <div class="card">
+      <div class="meta">
+        <span>Jarak: <span id="distTxt">Belum terdeteksi</span></span>
+        <span>Ongkir: <span id="ongkirTxt" style="color:var(--primary);">Gratis</span></span>
+      </div>
+      <div class="field"><label>Nama Pemesan</label><input id="custName" type="text" placeholder="Nama lengkap..."></div>
+      <div class="field"><label>Kode Voucher (Opsional)</label><input id="voucherCode" type="text" placeholder="Klik promo atau ketik kode..."></div>
+      <div id="addrBox" class="field hidden"><label>Alamat &amp; Patokan (Wajib Delivery)</label><textarea id="addrTxt" rows="2" placeholder="Nama jalan, blok, patokan..."></textarea></div>
+      <div class="field"><label>Catatan Pesanan</label><textarea id="noteTxt" rows="2" placeholder="Less sugar, es dipisah..."></textarea></div>
+      <button type="button" onclick="sendWA()" class="btn-wa"><i class="fa-brands fa-whatsapp"></i> KIRIM PESANAN KE WHATSAPP</button>
+    </div>
+  </main>
+
+  <nav>
+    <a class="nav-item active" href="hub.html"><i class="fa-solid fa-house-chimney"></i><div>HUB</div></a>
+    <a class="nav-item" href="member.html"><i class="fa-solid fa-id-card"></i><div>MEMBER</div></a>
+    <div class="nav-item" onclick="setMode('DELIVERY'); scrollTo({top:0,behavior:'smooth'});"><i class="fa-solid fa-motorcycle"></i><div>DELIVERY</div></div>
+    <a class="nav-item" target="_blank" rel="noopener" href="https://wa.me/6289601522700?text=Halo%20Es%20Susu%20Teman%20SMG02%20Sambiroto"><i class="fa-brands fa-whatsapp"></i><div>WA CS</div></a>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const OUTLET = [-7.035972128242136, 110.45810052327253];
+    const WA = '6289601522700';
+    const ROAD_FACTOR = 1.4;
+    const PROMOS = [
+      { code: 'TEMANBARU', label: 'Promo Member SMG02 — klik untuk pasang kode' },
+      { code: 'SOREAMAN', label: 'Voucher sore Es Susu Teman — cek syarat di kasir' },
+      { code: 'SUSUHEMAT', label: 'Bundle minuman member aktif' }
+    ];
+    let pIdx = 0, mode = 'TAKE AWAY', userCoords = null, distKm = null, map = null, marker = null;
+
+    function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+    function renderPromo() {
+      const p = PROMOS[pIdx % PROMOS.length];
+      document.getElementById('promoText').textContent = p.label;
+      document.getElementById('promoCode').textContent = p.code;
+    }
+    function usePromo() { document.getElementById('voucherCode').value = PROMOS[pIdx % PROMOS.length].code; }
+    function calcOngkir(km) {
+      if (mode !== 'DELIVERY' || km === null) return 0;
+      if (km <= 2) return 3000;
+      if (km <= 5) return 5000;
+      return 6000 + (Math.ceil(km - 5) * 2000);
+    }
+    function refreshMeta() {
+      document.getElementById('distTxt').textContent = distKm === null ? 'Belum terdeteksi' : distKm.toFixed(1) + ' km';
+      if (mode !== 'DELIVERY') document.getElementById('ongkirTxt').textContent = 'Gratis';
+      else if (distKm === null) document.getElementById('ongkirTxt').textContent = 'Cek admin';
+      else document.getElementById('ongkirTxt').textContent = rp(calcOngkir(distKm));
+    }
+    function setMode(next) {
+      mode = next;
+      document.getElementById('mTake').classList.toggle('active', next === 'TAKE AWAY');
+      document.getElementById('mDeliv').classList.toggle('active', next === 'DELIVERY');
+      document.getElementById('addrBox').classList.toggle('hidden', next !== 'DELIVERY');
+      refreshMeta();
+    }
+    function initMap() {
+      if (map || typeof L === 'undefined') return;
+      map = L.map('map', { zoomControl: false }).setView(OUTLET, 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+      L.marker(OUTLET).addTo(map).bindPopup('Es Susu Teman SMG02 Sambiroto');
+    }
+    function applyCoords(lat, lng, closeGate) {
+      userCoords = [lat, lng];
+      if (typeof L !== 'undefined') {
+        const meters = L.latLng(lat, lng).distanceTo(L.latLng(OUTLET));
+        distKm = (meters / 1000) * ROAD_FACTOR;
+      }
+      if (closeGate) document.getElementById('gate').classList.add('hide');
+      initMap();
+      if (map && typeof L !== 'undefined') {
+        if (!marker) marker = L.marker(userCoords).addTo(map).bindPopup('Lokasi Kamu');
+        else marker.setLatLng(userCoords);
+        map.invalidateSize();
+        map.fitBounds([OUTLET, userCoords], { padding: [22, 22] });
+      }
+      refreshMeta();
+    }
+    function getOnce(opts) {
+      return new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, opts));
+    }
+    async function requestGPS(closeGate) {
+      const msg = document.getElementById('gateMsg');
+      if (!navigator.geolocation) {
+        if (closeGate) document.getElementById('gate').classList.add('hide');
+        return;
+      }
+      try {
+        const pos = await getOnce({ enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 });
+        applyCoords(pos.coords.latitude, pos.coords.longitude, closeGate);
+      } catch (_) {
+        try {
+          const pos2 = await getOnce({ enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+          applyCoords(pos2.coords.latitude, pos2.coords.longitude, closeGate);
+        } catch (e2) {
+          msg.textContent = e2 && e2.code === 1 ? 'Izin lokasi ditolak browser. Anda bisa lanjut tanpa GPS.' : 'GPS timeout. Anda bisa lanjut tanpa GPS.';
+          msg.style.display = 'block';
+          if (closeGate) document.getElementById('gate').classList.add('hide');
+          refreshMeta();
+        }
+      }
+    }
+    function sendWA() {
+      const nama = (document.getElementById('custName').value || '').trim() || 'Pelanggan';
+      const kode = (document.getElementById('voucherCode').value || '').trim().toUpperCase() || '-';
+      const addr = (document.getElementById('addrTxt').value || '').trim();
+      const note = (document.getElementById('noteTxt').value || '').trim() || '-';
+      if (mode === 'DELIVERY' && !addr) {
+        Swal.fire('Alamat Wajib', 'Isi alamat & patokan untuk Delivery.', 'warning');
+        return;
+      }
+      const maps = userCoords ? `https://www.google.com/maps?q=${userCoords[0]},${userCoords[1]}` : '-';
+      let text = `Halo *Es Susu Teman SMG02 Sambiroto*!\nMode: *${mode}*\nNama: *${nama}*\nVoucher: *${kode}*\nJarak: *${distKm === null ? 'Cek admin' : distKm.toFixed(1) + ' km'}*\n`;
+      if (mode === 'DELIVERY') text += `Ongkir estimasi: *${rp(calcOngkir(distKm))}*\nAlamat: ${addr}\nGPS: ${maps}\n`;
+      text += `Catatan: ${note}`;
+      window.open(`https://wa.me/${WA}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+    document.getElementById('btnAllow').onclick = () => requestGPS(true);
+    document.getElementById('btnSkip').onclick = () => { document.getElementById('gate').classList.add('hide'); initMap(); refreshMeta(); };
+    renderPromo();
+    refreshMeta();
+    setInterval(() => { pIdx++; renderPromo(); }, 4000);
+  </script>
+</body>
+</html>
