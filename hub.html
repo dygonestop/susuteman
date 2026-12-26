@@ -36,13 +36,12 @@
         .service-mode { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; padding: 14px 12px; justify-items: center; }
         .service-btn { width: 100%; max-width: 80px; display: flex; flex-direction: column; align-items: center; cursor: pointer; position: relative; }
         .service-btn .icon {
-            width: 64px; height: 64px; background: #fff; border-radius: 20px;
+            width: 64px; height: 64px; background: #fff; border-radius: 20px; overflow: hidden;
             box-shadow: 0 10px 20px rgba(0,0,0,.06); display: flex; align-items: center; justify-content: center; margin-bottom: 6px;
         }
-        .service-icon-img { width: 150%; height: 150%; object-fit: contain; }
+        .service-icon-img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px; }
         .service-btn span { font-size: 10px; font-weight: 800; color: var(--text); text-align: center; }
-        .service-btn.active .icon { background: linear-gradient(135deg,#1B4332,#2D6A4F); transform: translateY(-4px); }
-        .service-btn.active .service-icon-img { filter: brightness(0) invert(1); }
+        .service-btn.active .icon { background: linear-gradient(135deg,#1B4332,#2D6A4F); transform: translateY(-4px); border: 2px solid var(--primary); }
         .service-btn.disabled .service-icon-img { filter: grayscale(1); opacity: .5; }
         .service-btn.disabled.too-far::after { content:"TERLALU JAUH"; position:absolute; bottom:14px; background:#e74c3c; color:#fff; font-size:7px; font-weight:900; padding:2px 6px; border-radius:8px; }
         .service-btn.disabled.too-close::after { content:"TERLALU DEKAT"; position:absolute; bottom:14px; background:#f39c12; color:#fff; font-size:7px; font-weight:900; padding:2px 6px; border-radius:8px; }
@@ -156,38 +155,38 @@
 
 <div class="service-mode" id="targetLayanan">
     <div id="mDineIn" class="service-btn" onclick="changeMode('DINE IN',this)">
-        <div class="icon"><img src="dine-in3.png" class="service-icon-img"></div>
+        <div class="icon"><img src="dine-in.jpeg" class="service-icon-img" alt="Dine In"></div>
         <span>Dine In</span>
     </div>
     <div id="mTakeAway" class="service-btn" onclick="changeMode('TAKE AWAY',this)">
-        <div class="icon"><img src="take-away3.png" class="service-icon-img"></div>
+        <div class="icon"><img src="take-away.jpeg" class="service-icon-img" alt="Take Away"></div>
         <span>Take Away</span>
     </div>
     <div id="mDelivery" class="service-btn" onclick="changeMode('DELIVERY',this)">
-        <div class="icon"><img src="delivery3.png" class="service-icon-img"></div>
+        <div class="icon"><img src="delivery.jpeg" class="service-icon-img" alt="Delivery"></div>
         <span>Delivery</span>
     </div>
     <div id="mKatering" class="service-btn" onclick="changeMode('KATERING',this)">
-        <div class="icon"><img src="katering3.png" class="service-icon-img"></div>
+        <div class="icon"><img src="katering.jpeg" class="service-icon-img" alt="Katering"></div>
         <span>Katering</span>
     </div>
 </div>
 
 <div class="service-mode" style="margin-top:-14px;">
     <div class="service-btn" onclick="window.open('https://whatsapp.com/channel/0029ValssX69Bb60shR04A1G','_blank')">
-        <div class="icon"><img src="member3.png" class="service-icon-img"></div>
+        <div class="icon"><img src="info-promo.jpeg" class="service-icon-img" alt="Info Promo"></div>
         <span>Info Promo</span>
     </div>
     <div class="service-btn" onclick="openMemberPortal()">
-        <div class="icon"><img src="jadi-mitra3.png" class="service-icon-img"></div>
+        <div class="icon"><img src="member.jpeg" class="service-icon-img" alt="Member"></div>
         <span>Member</span>
     </div>
     <div class="service-btn" onclick="openIklanForm()">
-        <div class="icon"><img src="ngiklan3.png" class="service-icon-img"></div>
+        <div class="icon"><img src="ngiklan-yuk.jpeg" class="service-icon-img" alt="NgIKLAN"></div>
         <span>NgIKLAN</span>
     </div>
     <div class="service-btn" onclick="openGamesHub()">
-        <div class="icon"><img src="games3.png" class="service-icon-img"></div>
+        <div class="icon"><img src="games.jpeg" class="service-icon-img" alt="Games"></div>
         <span>Games</span>
     </div>
 </div>
