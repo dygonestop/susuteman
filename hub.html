@@ -438,9 +438,18 @@ function clearServicePulse() {
     });
 }
 
+function scrollToServices() {
+    const target = document.getElementById('targetLayanan');
+    if (!target) return;
+    const headerHeight = document.querySelector('.header-top-wrapper')?.offsetHeight || 80;
+    const y = target.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
+
 function updateCart(id, change) {
     if (change > 0 && !currentMode) {
         pulseAvailableServices();
+        scrollToServices();
         Swal.fire({
             toast: true,
             position: 'top',
@@ -491,6 +500,14 @@ function refreshUI() {
     updateOrderSummary();
 }
 
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
 function updateOrderSummary() {
     const el = document.getElementById('summaryItems');
     if (!cart.length) {
@@ -499,24 +516,31 @@ function updateOrderSummary() {
     }
     const grouped = [];
     const map = new Map();
-    cart.forEach((item, idx) => {
-        if (!map.has(item.id)) {
-            map.set(item.id, { item, qty: 1, firstIdx: idx });
-            grouped.push(map.get(item.id));
+    cart.forEach(item => {
+        const key = String(item.id || item.nama);
+        if (!map.has(key)) {
+            const entry = {
+                id: item.id,
+                nama: item.nama || 'Menu',
+                harga: Number(item.harga) || 0,
+                qty: 1
+            };
+            map.set(key, entry);
+            grouped.push(entry);
         } else {
-            map.get(item.id).qty += 1;
+            map.get(key).qty += 1;
         }
     });
     el.innerHTML = grouped.map(g => `
         <div class="summary-item">
-            <div>
-                <b>${g.item.nama}</b><br>
-                <small>Rp ${(g.item.harga * g.qty).toLocaleString('id-ID')} (${g.qty}x)</small>
+            <div style="flex:1;min-width:0;">
+                <div style="font-weight:800;font-size:13px;color:var(--text);">${escapeHtml(g.nama)}</div>
+                <small style="color:var(--muted);">Rp ${(g.harga * g.qty).toLocaleString('id-ID')} (${g.qty}x)</small>
             </div>
             <div class="summary-actions">
-                <button class="mini-btn" onclick="updateCart('${g.item.id}',-1)">−</button>
-                <button class="mini-btn" onclick="updateCart('${g.item.id}',1)">+</button>
-                <button class="mini-btn del" onclick="removeAllOfItem('${g.item.id}')">Hapus</button>
+                <button class="mini-btn" onclick="updateCart('${escapeHtml(g.id)}',-1)">−</button>
+                <button class="mini-btn" onclick="updateCart('${escapeHtml(g.id)}',1)">+</button>
+                <button class="mini-btn del" onclick="removeAllOfItem('${escapeHtml(g.id)}')">Hapus</button>
             </div>
         </div>
     `).join('');
@@ -571,7 +595,7 @@ function scrollToFieldAndBlink(fieldId, message) {
 function validateBeforeConfirm() {
     if (!currentMode) {
         pulseAvailableServices();
-        document.getElementById('targetLayanan')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        scrollToServices();
         Swal.fire({ icon: 'warning', title: 'Pilih Layanan', text: 'Silahkan pilih layanan terlebih dahulu.', confirmButtonColor: '#1B4332' });
         return false;
     }
