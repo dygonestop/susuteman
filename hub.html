@@ -17,49 +17,66 @@
         body { margin: 0; padding: 0; background: var(--bg); font-family: 'Inter', system-ui, -apple-system, sans-serif; color: var(--text); overflow-x: hidden; }
         .swal2-container { z-index: 999999 !important; }
 
-        /* Full Screen Welcome Overlay */
+        /* Full Screen Welcome Overlay - Fit tanpa terpotong */
         #welcome-overlay {
             position: fixed;
             inset: 0;
-            background: url('welcome.jpeg') no-repeat center center;
-            background-size: cover;
+            background: linear-gradient(180deg, #CBEAF0 0%, #EAF6F7 55%, #1B4332 100%);
             z-index: 10002;
             display: flex;
             flex-direction: column;
-            justify-content: flex-end;
+            justify-content: space-between;
             align-items: center;
+            padding: 14px 16px 20px;
+            gap: 12px;
+        }
+        .welcome-poster-wrap {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 460px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 22px;
+        }
+        .welcome-poster-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 22px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
         }
         .welcome-content-card {
             width: 100%;
-            background: linear-gradient(to top, rgba(27, 67, 50, 0.98) 0%, rgba(27, 67, 50, 0.92) 55%, rgba(27, 67, 50, 0.7) 85%, transparent 100%);
-            padding: 40px 24px 30px;
+            max-width: 460px;
+            flex-shrink: 0;
+            background: rgba(27, 67, 50, 0.96);
+            padding: 16px 18px 14px;
             text-align: center;
             color: #FFFFFF;
-            border-radius: 30px 30px 0 0;
-            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            border-radius: 22px;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
         }
         .welcome-title {
             font-weight: 900;
-            font-size: 24px;
-            margin: 0 0 10px;
+            font-size: 18px;
+            margin: 0 0 4px;
             color: #FFFFFF;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.4);
-            letter-spacing: 0.5px;
+            letter-spacing: 0.3px;
         }
         .welcome-desc {
             color: #E2EFE9;
-            font-size: 13px;
-            margin: 0 auto 24px;
-            line-height: 1.6;
-            max-width: 320px;
+            font-size: 12px;
+            margin: 0 auto 12px;
+            line-height: 1.45;
+            max-width: 340px;
         }
         .welcome-btn {
             width: 100%;
-            max-width: 340px;
-            padding: 16px;
-            font-size: 15px;
+            padding: 13px 16px;
+            font-size: 14px;
             font-weight: 900;
             border-radius: 14px;
             border: none;
@@ -69,7 +86,7 @@
             box-shadow: 0 6px 18px rgba(243, 156, 18, 0.3);
             transition: transform 0.2s, background-color 0.2s;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 0.8px;
         }
         .welcome-btn:active {
             transform: scale(0.97);
@@ -77,8 +94,8 @@
         .welcome-footer {
             font-size: 10px;
             color: #A3D2B8;
-            letter-spacing: 1px;
-            margin-top: 20px;
+            letter-spacing: 0.8px;
+            margin-top: 10px;
         }
 
         @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
@@ -218,6 +235,9 @@
 <body>
 
 <div id="welcome-overlay">
+    <div class="welcome-poster-wrap">
+        <img src="welcome.jpeg" alt="Es Susu Teman Welcome" class="welcome-poster-img">
+    </div>
     <div class="welcome-content-card">
         <h2 class="welcome-title">Es Susu Teman SMG02</h2>
         <p class="welcome-desc">
