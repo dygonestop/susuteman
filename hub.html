@@ -398,11 +398,11 @@ async function loadMenu() {
             if (!row.trim()) return null;
             const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.replace(/^"|"$/g, '').trim());
             const nama = cols[0] || '';
-            const harga = parsePrice(cols[1]);
-            const deskripsi = cols[2] || '';
-            const kat = cols[3] || 'Lainnya';
-            const foto = cols[4] || '';
-            const badge = cols[6] || '';
+            const harga = parsePrice(cols[2]); // C: Harga Online
+            const deskripsi = cols[3] || ''; // D: Info Menu
+            const kat = cols[4] || 'Lainnya'; // E: Kategori
+            const foto = cols[5] || ''; // F: Foto Menu
+            const badge = cols[6] || ''; // G: badge
             return { id: 'm' + i, nama, harga, deskripsi, kat, foto, badge };
         }).filter(m => m && m.nama);
         renderTabs();
