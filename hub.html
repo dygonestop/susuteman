@@ -479,6 +479,7 @@ async function loadMenu() {
             if (!row.trim()) return null;
             const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.replace(/^"|"$/g, '').trim());
             const nama = cols[0] || '';
+            const harga = parsePrice(cols[1]); // B: Harga Offline
             const harga = parsePrice(cols[2]); // C: Harga Online
             const deskripsi = cols[3] || ''; // D: Info Menu
             const kat = cols[4] || 'Lainnya'; // E: Kategori
