@@ -92,6 +92,22 @@
         .desc-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 99999; align-items: center; justify-content: center; padding: 20px; }
         .desc-card { background: #fff; width: 100%; max-width: 320px; padding: 25px; border-radius: 25px; text-align: center; }
         mark { background: #FFEB3B; color: #000; padding: 0 2px; border-radius: 2px; }
+        @keyframes blinkRed {
+    0%, 100% {
+        border-color: var(--danger);
+        background-color: #FFF5F5;
+        box-shadow: 0 0 0 0 rgba(214, 48, 49, 0.45);
+    }
+    50% {
+        border-color: #FF0000;
+        background-color: #FFE3E3;
+        box-shadow: 0 0 0 6px rgba(214, 48, 49, 0);
+    }
+}
+.input-card.blink-required {
+    border: 2px solid var(--danger) !important;
+    animation: blinkRed 0.9s ease-in-out infinite;
+}
     </style>
 </head>
 <body>
@@ -193,7 +209,8 @@
 
 <div id="map"></div>
 
-<div class="main-content">
+<div class="main-content" id="boxDataPesanan">
+
     <div class="input-card"><label>Nama Anda</label><input type="text" id="custName" placeholder="Masukkan nama..."></div>
     <div id="boxMeja"><div class="input-card"><label>Nomor Meja</label><input type="number" id="tableNo" placeholder="Contoh: 08"></div></div>
     <div id="boxAlamat" style="display:none;"><div class="input-card"><label>Alamat Pengiriman</label><textarea id="addressDetail" placeholder="Nama Jalan, Blok, No Rumah..." rows="2"></textarea></div></div>
@@ -428,6 +445,27 @@ function submitOrder() {
     closeModal();
 }
 
+function getRequiredInputIdsForMode(mode) {
+    const ids = ['custName'];
+    if (mode === 'DINE IN') ids.push('tableNo');
+    if (mode === 'DELIVERY') ids.push('addressDetail');
+    if (mode === 'KATERING') ids.push('addressDetail', 'tglKatering');
+    return ids;
+}
+
+function updateRequiredBlinkState() {
+    if (!currentMode) return;
+    const reqIds = getRequiredInputIdsForMode(currentMode);
+
+    document.querySelectorAll('#boxDataPesanan .input-card').forEach(card => {
+        const field = card.querySelector('input, textarea');
+        if (!field) return;
+        const isRequired = reqIds.includes(field.id);
+        const isEmpty = !String(field.value || '').trim();
+        card.classList.toggle('blink-required', isRequired && isEmpty);
+    });
+}
+
 function changeMode(m, el) {
     if (el.classList.contains('too-far') || el.classList.contains('too-close')) return;
     currentMode = m;
@@ -436,8 +474,35 @@ function changeMode(m, el) {
     document.getElementById('boxMeja').style.display = m === 'DINE IN' ? 'block' : 'none';
     document.getElementById('boxAlamat').style.display = (m === 'DELIVERY' || m === 'KATERING') ? 'block' : 'none';
     document.getElementById('boxKateringInfo').style.display = m === 'KATERING' ? 'block' : 'none';
+
+    updateRequiredBlinkState();
+
+    const target = document.getElementById('boxDataPesanan');
+    if (target) {
+        const headerHeight = document.querySelector('.header-top-wrapper')?.offsetHeight || 80;
+        const y = target.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }
+
+    Swal.fire({
+        toast: true,
+        position: 'top',
+        icon: 'info',
+        title: 'Silahkan isi kolom data pesanan anda',
+        showConfirmButton: false,
+        timer: 2600,
+        timerProgressBar: true
+    });
+
     refreshUI();
 }
+
+document.addEventListener('input', e => {
+    if (e.target.closest('#boxDataPesanan')) updateRequiredBlinkState();
+});
+document.addEventListener('change', e => {
+    if (e.target.closest('#boxDataPesanan')) updateRequiredBlinkState();
+});
 
 async function initBanner() {
     const track = document.getElementById('banner-track');
