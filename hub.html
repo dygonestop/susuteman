@@ -498,7 +498,7 @@
     </div>
     <div id="games-menu" style="padding:24px;flex:1;overflow-y:auto;">
         <div onclick="startUrlGame('matematika')" style="padding:16px;background:#fafafa;border-radius:16px;margin-bottom:12px;cursor:pointer;"><b>Matematika Dulu</b></div>
-        <div onclick="startUrlGame('feeder')" style="padding:16px;background:#fafafa;border-radius:16px;margin-bottom:12px;cursor:pointer;"><b>Feeder Strategy</b></div>
+        <div onclick="startUrlGame('ludo')" style="padding:16px;background:#fafafa;border-radius:16px;margin-bottom:12px;cursor:pointer;"><b>ludo strategy</b></div>
         <div onclick="startUrlGame('snake')" style="padding:16px;background:#fafafa;border-radius:16px;margin-bottom:12px;cursor:pointer;"><b>Classic Snake</b></div>
     </div>
     <div id="game-frame-container" style="display:none;flex:1;"><iframe id="game-iframe" style="width:100%;height:100%;border:none;"></iframe></div>
@@ -1122,7 +1122,7 @@ function openModal() {
 }
 function closeModal() { document.getElementById('modalConfirm').style.display = 'none'; }
 function closeDesc() { document.getElementById('modalDesc').style.display = 'none'; }
-function startUrlGame(t) { const m={matematika:'matematika.html',feeder:'feeder.html',snake:'snake.html'}; document.getElementById('games-menu').style.display='none'; document.getElementById('game-frame-container').style.display='block'; document.getElementById('btn-back-games').style.display='block'; document.getElementById('game-iframe').src=m[t]; }
+function startUrlGame(t) { const m={matematika:'matematika.html',ludo:'ludo.html',snake:'snake.html'}; document.getElementById('games-menu').style.display='none'; document.getElementById('game-frame-container').style.display='block'; document.getElementById('btn-back-games').style.display='block'; document.getElementById('game-iframe').src=m[t]; }
 function openGamesHub() { document.getElementById('modal-games').style.display='flex'; resetGameMenu(); }
 function closeGames() { document.getElementById('modal-games').style.display='none'; document.getElementById('game-iframe').src=''; }
 function resetGameMenu() { document.getElementById('games-menu').style.display='block'; document.getElementById('game-frame-container').style.display='none'; document.getElementById('btn-back-games').style.display='none'; document.getElementById('game-iframe').src=''; }
