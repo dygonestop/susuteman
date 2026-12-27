@@ -259,6 +259,85 @@
         .modal-card { background: #fff; width: 100%; max-width: 360px; padding: 25px; border-radius: 20px; text-align: center; }
         .desc-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 99999; align-items: center; justify-content: center; padding: 20px; }
         .desc-card { background: #fff; width: 100%; max-width: 320px; padding: 25px; border-radius: 25px; text-align: center; }
+
+        /* Guided Tour Overlay & Popover */
+        #appTourBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.58);
+            z-index: 100000;
+            display: none;
+            pointer-events: none;
+        }
+        .app-tour-target {
+            position: relative !important;
+            z-index: 100001 !important;
+            box-shadow: 0 0 0 4px #F39C12, 0 0 0 9999px rgba(0, 0, 0, 0.58) !important;
+            border-radius: 16px;
+        }
+        #appTourPopover {
+            position: fixed;
+            left: 16px;
+            right: 16px;
+            bottom: 88px;
+            max-width: 420px;
+            margin: 0 auto;
+            background: #FFFFFF;
+            border-radius: 20px;
+            padding: 16px 18px;
+            z-index: 100002;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+            border: 2px solid var(--primary);
+            display: none;
+        }
+        .tour-step-badge {
+            display: inline-block;
+            background: #EAF4EE;
+            color: var(--primary);
+            font-size: 10px;
+            font-weight: 900;
+            padding: 3px 9px;
+            border-radius: 99px;
+            margin-bottom: 6px;
+        }
+        .tour-title {
+            font-size: 15px;
+            font-weight: 900;
+            color: var(--primary);
+            margin: 0 0 6px;
+        }
+        .tour-desc {
+            font-size: 12px;
+            color: var(--text);
+            line-height: 1.5;
+            margin: 0 0 14px;
+        }
+        .tour-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .tour-btn-skip {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 6px 8px;
+        }
+        .tour-btn-group { display: flex; gap: 8px; }
+        .tour-btn {
+            border: none;
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .tour-btn.prev { background: var(--soft); color: var(--text); }
+        .tour-btn.next { background: var(--primary); color: #FFFFFF; }
     </style>
 </head>
 <body>
@@ -305,9 +384,9 @@
             <i class="fa-solid fa-id-card"></i>
             <div>MEMBER</div>
         </div>
-        <div class="nav-menu-item" onclick="openBantuan()">
-            <i class="fa-solid fa-circle-question"></i>
-            <div>BANTUAN</div>
+        <div class="nav-menu-item" onclick="startAppTour(true)">
+            <i class="fa-solid fa-route"></i>
+            <div>PANDUAN</div>
         </div>
         <div class="nav-menu-item" onclick="openSaranKritik()">
             <i class="fa-solid fa-comment-dots"></i>
@@ -321,7 +400,7 @@
         <div class="brand-logo"><div class="brand-icon">EST</div> <span id="brandTitle">Es Susu Teman • SMG02</span></div>
         <div class="queue-badge" id="noAntrean">#0</div>
     </div>
-    <div class="branch-selector-wrap">
+    <div class="branch-selector-wrap" id="tourBranch">
         <label for="branchSelect"><i class="fa-solid fa-store"></i> CABANG:</label>
         <select id="branchSelect" class="branch-select" onchange="onBranchChange(this.value)">
             <option value="">Memuat cabang...</option>
@@ -425,11 +504,113 @@
     <div id="game-frame-container" style="display:none;flex:1;"><iframe id="game-iframe" style="width:100%;height:100%;border:none;"></iframe></div>
 </div>
 
+<div id="appTourBackdrop"></div>
+<div id="appTourPopover">
+    <div class="tour-step-badge" id="tourStepBadge">Langkah 1 / 5</div>
+    <h4 class="tour-title" id="tourTitle">Judul</h4>
+    <p class="tour-desc" id="tourDesc">Deskripsi</p>
+    <div class="tour-actions">
+        <button type="button" class="tour-btn-skip" onclick="endAppTour()">Lewati</button>
+        <div class="tour-btn-group">
+            <button type="button" class="tour-btn prev" id="tourPrevBtn" onclick="prevTourStep()">Kembali</button>
+            <button type="button" class="tour-btn next" id="tourNextBtn" onclick="nextTourStep()">Lanjut</button>
+        </div>
+    </div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 let menuData = [], cart = [], currentMode = null, userDist = 0, antrean = 0, isCartOpen = false;
 let branches = [], selectedBranch = null;
 let leafletMap = null, outletMarker = null, userMarker = null;
+
+const TOUR_STORAGE_KEY = 'est_tour_seen_v1';
+const TOUR_STEPS = [
+    {
+        selector: '#tourBranch',
+        title: '1. Pilih Cabang Terdekat',
+        desc: 'Pilih cabang outlet dari daftar CSV. Koordinat peta, jarak, dan nama cabang otomatis menyesuaikan.'
+    },
+    {
+        selector: '#targetLayanan',
+        title: '2. Pilih Jenis Layanan',
+        desc: 'Tentukan Dine In, Take Away, Delivery, atau Katering sebelum mulai menambah menu.'
+    },
+    {
+        selector: '#map',
+        title: '3. Pantau Peta & Jarak',
+        desc: 'Lihat posisi outlet dan lokasi kamu untuk memastikan ketersediaan layanan serta estimasi ongkir.'
+    },
+    {
+        selector: '#boxDataPesanan',
+        title: '4. Isi Data & Pilih Menu',
+        desc: 'Lengkapi nama/meja/alamat, cari menu favorit, lalu tekan tombol + untuk memasukkan ke keranjang.'
+    },
+    {
+        selector: 'nav',
+        title: '5. Menu Bantuan & Panduan',
+        desc: 'Kamu bisa membuka ulang panduan ini kapan saja lewat tombol PANDUAN di bawah.'
+    }
+];
+let tourIndex = 0;
+
+function clearTourHighlight() {
+    document.querySelectorAll('.app-tour-target').forEach(el => el.classList.remove('app-tour-target'));
+}
+
+function renderTourStep() {
+    const step = TOUR_STEPS[tourIndex];
+    if (!step) { endAppTour(); return; }
+    clearTourHighlight();
+
+    const target = document.querySelector(step.selector);
+    if (target) {
+        target.classList.add('app-tour-target');
+        const headerHeight = document.querySelector('.header-top-wrapper')?.offsetHeight || 80;
+        const rect = target.getBoundingClientRect();
+        if (step.selector !== '#tourBranch' && step.selector !== 'nav') {
+            const y = rect.top + window.scrollY - headerHeight - 18;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+    }
+
+    document.getElementById('tourStepBadge').innerText = `Langkah ${tourIndex + 1} / ${TOUR_STEPS.length}`;
+    document.getElementById('tourTitle').innerText = step.title;
+    document.getElementById('tourDesc').innerText = step.desc;
+    document.getElementById('tourPrevBtn').style.display = tourIndex === 0 ? 'none' : 'inline-block';
+    document.getElementById('tourNextBtn').innerText = tourIndex === TOUR_STEPS.length - 1 ? 'Selesai' : 'Lanjut';
+}
+
+function startAppTour(force = false) {
+    if (!force && localStorage.getItem(TOUR_STORAGE_KEY) === '1') return;
+    tourIndex = 0;
+    document.getElementById('appTourBackdrop').style.display = 'block';
+    document.getElementById('appTourPopover').style.display = 'block';
+    renderTourStep();
+}
+
+function nextTourStep() {
+    if (tourIndex < TOUR_STEPS.length - 1) {
+        tourIndex += 1;
+        renderTourStep();
+    } else {
+        endAppTour();
+    }
+}
+
+function prevTourStep() {
+    if (tourIndex > 0) {
+        tourIndex -= 1;
+        renderTourStep();
+    }
+}
+
+function endAppTour() {
+    localStorage.setItem(TOUR_STORAGE_KEY, '1');
+    clearTourHighlight();
+    document.getElementById('appTourBackdrop').style.display = 'none';
+    document.getElementById('appTourPopover').style.display = 'none';
+}
 
 const CONFIG = {
     WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbyMgcdyweEmIqvdi7BH549cfXURTREgsyqmnhkaN79ceIVXA91-VFjLJBOSHQkekQ3YSA/exec',
@@ -452,9 +633,9 @@ async function loadBranches() {
         branches = csv.split(/\r?\n/).slice(1).map((row, idx) => {
             if (!row.trim()) return null;
             const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.replace(/^"|"$/g, '').trim());
-            const outlet = cols[1] || '';     // Kolom B: Outlet
-            const area = cols[2] || '';       // Kolom C: Area
-            const coordStr = cols[3] || '';   // Kolom D: Koordinat
+            const outlet = cols[1] || '';
+            const area = cols[2] || '';
+            const coordStr = cols[3] || '';
             const parts = coordStr.split(',').map(s => parseFloat(s.trim()));
             const lat = Number.isFinite(parts[0]) ? parts[0] : CONFIG.WARUNG_LOCATION[0];
             const lng = Number.isFinite(parts[1]) ? parts[1] : CONFIG.WARUNG_LOCATION[1];
@@ -546,6 +727,7 @@ function startApp() {
         }
         document.getElementById('welcome-overlay').style.display = 'none';
         refreshUI();
+        setTimeout(() => startAppTour(false), 350);
     };
 
     if (!navigator.geolocation) { finish(null, null, false); return; }
@@ -580,11 +762,11 @@ async function loadMenu() {
             if (!row.trim()) return null;
             const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.replace(/^"|"$/g, '').trim());
             const nama = cols[0] || '';
-            const harga = parsePrice(cols[1]); // B: Harga Offline
-            const deskripsi = cols[3] || ''; // D: Info Menu
-            const kat = cols[4] || 'Lainnya'; // E: Kategori
-            const foto = cols[5] || ''; // F: Foto Menu
-            const badge = cols[6] || ''; // G: badge
+            const harga = parsePrice(cols[1]);
+            const deskripsi = cols[3] || '';
+            const kat = cols[4] || 'Lainnya';
+            const foto = cols[5] || '';
+            const badge = cols[6] || '';
             return { id: 'm' + i, nama, harga, deskripsi, kat, foto, badge };
         }).filter(m => m && m.nama);
         renderTabs();
