@@ -175,7 +175,7 @@
         .tab { padding: 8px 15px; border-radius: 10px; background: #fff; font-size: 12px; font-weight: 700; border: 1px solid #F0F0F0; white-space: nowrap; cursor: pointer; }
         .tab.active { background: var(--primary); color: #fff; }
         .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .menu-item { background: #fff; border-radius: 16px; padding: 10px; border: 1px solid #F0F0F0; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+        .menu-item { background: #fff; border-radius: 16px; padding: 10px; border: 1px solid #F0F0F0; display: flex; flex-direction: column; justify-content: space-between; position: relative; transition: background-color .2s, border-color .2s, opacity .2s; }
         .menu-badge { position: absolute; top: 6px; left: 6px; z-index: 5; background: #555; color: #fff; padding: 3px 8px; font-size: 10px; font-weight: 900; border-radius: 5px; }
         .menu-img { width: 100%; height: 110px; object-fit: cover; border-radius: 12px; margin-bottom: 8px; }
         .menu-info h4 { margin: 0 0 4px; font-size: 12px; font-weight: 800; }
@@ -183,7 +183,62 @@
         .info-btn { background: transparent; color: var(--primary); border: 1px solid var(--primary); border-radius: 8px; padding: 2px 8px; font-size: 10px; font-weight: 700; cursor: pointer; }
         .qty-box { display: flex; align-items: center; justify-content: space-between; background: #F8F9FA; border-radius: 8px; padding: 4px; margin-top: 8px; }
         .qty-btn { width: 28px; height: 28px; border-radius: 7px; border: none; background: var(--primary); color: #fff; font-weight: 900; cursor: pointer; }
-        .qty-btn:disabled { background: #EEE; color: #CCC; }
+        .qty-btn:disabled { background: #EEE; color: #CCC; cursor: not-allowed; }
+
+        /* Badge & Card States */
+        @keyframes pulseNewBadge {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(116, 198, 157, 0.75);
+            }
+            50% {
+                transform: scale(1.08);
+                box-shadow: 0 0 0 7px rgba(116, 198, 157, 0);
+            }
+        }
+        .menu-badge.badge-new {
+            background: #D8F3DC;
+            color: #1B4332;
+            border: 1px solid #95D5B2;
+            animation: pulseNewBadge 1.35s ease-in-out infinite;
+        }
+        .menu-item.badge-bestseller-card {
+            background: #FFF1F2;
+            border-color: #FECDD3;
+        }
+        .menu-badge.badge-bestseller {
+            background: #FFE4E6;
+            color: #9F1239;
+            border: 1px solid #FDA4AF;
+        }
+        .menu-item.badge-member-card {
+            background: #ECFDF5;
+            border-color: #A7F3D0;
+        }
+        .menu-badge.badge-member {
+            background: #D1FAE5;
+            color: #065F46;
+            border: 1px solid #6EE7B7;
+        }
+        .menu-item.is-soldout {
+            background: #E5E7EB !important;
+            border-color: #D1D5DB !important;
+            opacity: 0.72;
+            pointer-events: none;
+            user-select: none;
+        }
+        .menu-item.is-soldout .menu-img {
+            filter: grayscale(100%);
+        }
+        .menu-item.is-soldout .price,
+        .menu-item.is-soldout h4 {
+            color: #6B7280;
+        }
+        .menu-badge.badge-soldout {
+            background: #6B7280;
+            color: #F9FAFB;
+            border: 1px solid #4B5563;
+        }
 
         .order-summary-mini {
             position: fixed;
@@ -472,6 +527,24 @@ function parsePrice(raw) {
     return parseInt(digits, 10) || 0;
 }
 
+function getBadgeStyle(badge) {
+    const norm = String(badge || '').trim().toLowerCase();
+    if (!norm) return { cardClass: '', badgeClass: '', isSoldOut: false };
+    if (norm.includes('habis') || norm.includes('sold') || norm.includes('kosong')) {
+        return { cardClass: 'is-soldout', badgeClass: 'badge-soldout', isSoldOut: true };
+    }
+    if (norm === 'new' || norm.includes('baru')) {
+        return { cardClass: '', badgeClass: 'badge-new', isSoldOut: false };
+    }
+    if (norm.includes('paling laris') || norm.includes('best seller') || norm.includes('terlaris')) {
+        return { cardClass: 'badge-bestseller-card', badgeClass: 'badge-bestseller', isSoldOut: false };
+    }
+    if (norm.includes('diskon member') || norm.includes('member')) {
+        return { cardClass: 'badge-member-card', badgeClass: 'badge-member', isSoldOut: false };
+    }
+    return { cardClass: '', badgeClass: '', isSoldOut: false };
+}
+
 async function loadMenu() {
     try {
         const csv = await (await fetch(CONFIG.MENU_CSV_URL)).text();
@@ -502,21 +575,25 @@ function renderTabs() {
 function renderMenu(filterKat = 'ALL') {
     const items = filterKat === 'ALL' ? menuData : menuData.filter(m => m.kat === filterKat);
     const counts = {}; cart.forEach(c => counts[c.id] = (counts[c.id] || 0) + 1);
-    document.getElementById('menu-container').innerHTML = items.map(m => `
-        <div class="menu-item">
-            ${m.badge ? `<div class="menu-badge">${m.badge}</div>` : ''}
+    document.getElementById('menu-container').innerHTML = items.map(m => {
+        const style = getBadgeStyle(m.badge);
+        const qty = style.isSoldOut ? 0 : (counts[m.id] || 0);
+        return `
+        <div class="menu-item ${style.cardClass}" ${style.isSoldOut ? 'aria-disabled="true"' : ''}>
+            ${m.badge ? `<div class="menu-badge ${style.badgeClass}">${escapeHtml(m.badge)}</div>` : ''}
             ${m.foto ? `<img src="${m.foto}" class="menu-img">` : ''}
             <div class="menu-info">
-                <h4 data-name="${m.nama}">${m.nama}</h4>
+                <h4 data-name="${escapeHtml(m.nama)}">${escapeHtml(m.nama)}</h4>
                 <div class="price">Rp ${m.harga.toLocaleString('id-ID')}</div>
                 ${m.deskripsi ? `<button class="info-btn" data-nama="${m.nama.replace(/"/g,'&quot;')}" data-desc="${m.deskripsi.replace(/"/g,'&quot;')}">Info Menu</button>` : ''}
             </div>
             <div class="qty-box">
-                <button class="qty-btn" onclick="updateCart('${m.id}',-1)" ${!(counts[m.id])?'disabled':''}>−</button>
-                <span id="qty-${m.id}">${counts[m.id] || 0}</span>
-                <button class="qty-btn" onclick="updateCart('${m.id}',1)">+</button>
+                <button class="qty-btn" onclick="updateCart('${m.id}',-1)" ${style.isSoldOut || !qty ? 'disabled' : ''}>−</button>
+                <span id="qty-${m.id}">${qty}</span>
+                <button class="qty-btn" onclick="updateCart('${m.id}',1)" ${style.isSoldOut ? 'disabled' : ''}>+</button>
             </div>
-        </div>`).join('');
+        </div>`;
+    }).join('');
 }
 
 function pulseAvailableServices() {
@@ -543,6 +620,10 @@ function scrollToServices() {
 }
 
 function updateCart(id, change) {
+    const item = menuData.find(m => m.id === id);
+    if (!item) return;
+    if (change > 0 && getBadgeStyle(item.badge).isSoldOut) return;
+
     if (change > 0 && !currentMode) {
         pulseAvailableServices();
         scrollToServices();
@@ -557,8 +638,6 @@ function updateCart(id, change) {
         });
         return;
     }
-    const item = menuData.find(m => m.id === id);
-    if (!item) return;
     if (change > 0) cart.push({ ...item });
     else { const idx = cart.findLastIndex(c => c.id === id); if (idx !== -1) cart.splice(idx, 1); }
     refreshUI();
@@ -569,9 +648,12 @@ function refreshUI() {
     cart.forEach(c => { subtotal += c.harga; counts[c.id] = (counts[c.id] || 0) + 1; });
     menuData.forEach(m => {
         const el = document.getElementById(`qty-${m.id}`);
+        const isSoldOut = getBadgeStyle(m.badge).isSoldOut;
         if (el) {
-            el.innerText = counts[m.id] || 0;
-            if (el.previousElementSibling) el.previousElementSibling.disabled = !(counts[m.id]);
+            const qty = isSoldOut ? 0 : (counts[m.id] || 0);
+            el.innerText = qty;
+            if (el.previousElementSibling) el.previousElementSibling.disabled = isSoldOut || !qty;
+            if (el.nextElementSibling) el.nextElementSibling.disabled = isSoldOut;
         }
     });
     const bar = document.getElementById('bottomBarTrigger');
