@@ -846,10 +846,13 @@ function submitOrder() {
     const addr = document.getElementById('addressDetail').value.trim();
     const tgl = document.getElementById('tglKatering').value.trim();
     const note = document.getElementById('orderNote').value.trim() || '-';
-    const total = document.getElementById('miniPrice').innerText;
+    const subtotal = cart.reduce((sum, item) => sum + (Number(item.harga) || 0), 0);
+    const ongkir = currentMode === 'DELIVERY' ? calculateOngkir(userDist) : 0;
+    const total = (subtotal + ongkir).toLocaleString('id-ID');
+    const ongkirText = `Rp ${ongkir.toLocaleString('id-ID')}`;
     const rows = cart.map(c => `- ${c.nama} (Rp ${c.harga.toLocaleString('id-ID')})`).join('\n');
     const maps = window.userLat ? `https://www.google.com/maps?q=${window.userLat},${window.userLng}` : '-';
-    const msg = `Halo *Es Susu Teman SMG02 Sambiroto*!\nMode: *${currentMode}*\nNama: *${nama}*\n${meja && currentMode==='DINE IN' ? 'Meja: '+meja+'\n' : ''}${addr ? 'Alamat: '+addr+'\n' : ''}${tgl && currentMode==='KATERING' ? 'Tanggal: '+tgl+'\n' : ''}GPS: ${maps}\nPesanan:\n${rows}\nCatatan: ${note}\nTotal: *Rp ${total}*`;
+    const msg = `Halo *Es Susu Teman SMG02 Sambiroto*!\nMode: *${currentMode}*\nNama: *${nama}*\n${meja && currentMode==='DINE IN' ? 'Meja: '+meja+'\n' : ''}${addr ? 'Alamat: '+addr+'\n' : ''}${tgl && currentMode==='KATERING' ? 'Tanggal: '+tgl+'\n' : ''}GPS: ${maps}\nPesanan:\n${rows}\nCatatan: ${note}\nOngkir: *${ongkirText}*\nTotal: *Rp ${total}*`;
     const waTarget = currentMode === 'DELIVERY' ? CONFIG.WA_NUMBERS.DELIVERY : CONFIG.WA_NUMBERS.DINE_IN;
     window.open(`https://wa.me/${waTarget}?text=${encodeURIComponent(msg)}`, '_blank');
     closeModal();
