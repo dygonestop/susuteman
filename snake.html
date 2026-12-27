@@ -1,388 +1,358 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🐍 SNAKE PRO ULTRA - dyg++</title>
-    <style>
-        :root {
-            --neon: #00ff99;
-            --danger: #ff3366;
-            --bg: #0a0a0b;
-            --surface: #1c1c1e;
-        }
-
-        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; touch-action: manipulation; }
-
-        body {
-            margin: 0;
-            background: var(--bg);
-            color: #fff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px 0;
-        }
-
-        .game-container {
-            width: 350px;
-            background: var(--surface);
-            padding: 15px;
-            border-radius: 24px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 20px rgba(0, 255, 153, 0.1);
-            border: 1px solid #333;
-        }
-
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            background: rgba(0,0,0,0.3);
-            padding: 10px 15px;
-            border-radius: 12px;
-        }
-
-        .stat-item { text-align: center; }
-        .stat-label { font-size: 10px; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; }
-        .stat-value { font-size: 18px; font-weight: 900; }
-
-        canvas {
-            background: #000;
-            border-radius: 12px;
-            display: block;
-            margin: auto;
-            border: 2px solid #333;
-            box-shadow: inset 0 0 20px rgba(0,255,153,0.05);
-        }
-
-        /* GAMEBOT CONTROLS */
-        .controls-area {
-            margin-top: 25px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .d-pad {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-        }
-
-        .btn-ctrl {
-            width: 65px;
-            height: 65px;
-            background: #2c2c2e;
-            border: none;
-            border-radius: 18px;
-            color: #fff;
-            font-size: 24px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            box-shadow: 0 6px 0 #1a1a1b;
-            transition: all 0.1s;
-        }
-
-        .btn-ctrl:active {
-            transform: translateY(4px);
-            box-shadow: 0 2px 0 #1a1a1b;
-            background: var(--neon);
-            color: #000;
-        }
-
-        .btn-up { grid-column: 2; }
-        .btn-left { grid-column: 1; }
-        .btn-right { grid-column: 3; }
-        .btn-down { grid-column: 2; }
-
-        .action-btns {
-            width: 100%;
-            display: flex;
-            gap: 10px;
-            margin-top: 10px;
-        }
-
-        .btn-main {
-            flex: 1;
-            padding: 12px;
-            border-radius: 12px;
-            border: none;
-            font-weight: 800;
-            font-size: 14px;
-            cursor: pointer;
-            text-transform: uppercase;
-        }
-
-        .btn-start { background: var(--neon); color: #000; }
-        .btn-reset { background: #333; color: #fff; }
-
-        /* LEADERBOARD */
-        .leaderboard {
-            margin-top: 20px;
-            background: rgba(0,0,0,0.4);
-            padding: 15px;
-            border-radius: 16px;
-        }
-
-        .leaderboard h3 {
-            margin: 0 0 10px;
-            font-size: 14px;
-            color: var(--neon);
-            text-align: center;
-        }
-
-        #rank-list {
-            padding: 0;
-            margin: 0;
-            list-style: none;
-        }
-
-        #rank-list li {
-            display: flex;
-            justify-content: space-between;
-            padding: 5px 0;
-            border-bottom: 1px solid #222;
-            font-size: 13px;
-        }
-
-        #rank-list li span:last-child { font-weight: bold; color: var(--neon); }
-
-        .config-row {
-            margin-bottom: 10px;
-            display: flex;
-            gap: 10px;
-        }
-
-        select {
-            flex: 1;
-            background: #2c2c2e;
-            color: white;
-            border: 1px solid #444;
-            padding: 8px;
-            border-radius: 8px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SNAKE CYBER - dyg++</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --neon: #10f5a0;
+      --danger: #ff3b6b;
+      --card: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.1);
+    }
+    * { box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(16, 245, 160, 0.15), transparent 38%),
+        radial-gradient(circle at 80% 90%, rgba(56, 189, 248, 0.14), transparent 38%),
+        var(--bg);
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 12px 16px;
+    }
+    .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
+    .stat-val { font-size: 22px; font-weight: 900; color: var(--neon); line-height: 1.1; }
+    .title-pill {
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 245, 160, 0.12);
+      border: 1px solid rgba(16, 245, 160, 0.35);
+      color: var(--neon);
+    }
+    .stage {
+      position: relative;
+      background: #04070d;
+      border: 1px solid rgba(16, 245, 160, 0.25);
+      border-radius: 22px;
+      padding: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(16, 245, 160, 0.05);
+    }
+    canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: block;
+      border-radius: 14px;
+      background: #050a14;
+    }
+    .overlay-msg {
+      position: absolute;
+      inset: 10px;
+      border-radius: 14px;
+      background: rgba(5, 10, 20, 0.84);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+    .overlay-msg h2 { margin: 0 0 6px; font-size: 24px; color: var(--neon); }
+    .overlay-msg p { margin: 0 0 16px; color: #94a3b8; font-size: 13px; }
+    .controls-row {
+      display: flex;
+      gap: 10px;
+    }
+    select, .btn-start {
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-weight: 800;
+      font-size: 13px;
+      border: none;
+    }
+    select {
+      flex: 1;
+      background: var(--card);
+      color: #fff;
+      border: 1px solid var(--border);
+    }
+    .btn-start {
+      flex: 1;
+      background: linear-gradient(90deg, #10f5a0, #06b6d4);
+      color: #022c22;
+      cursor: pointer;
+    }
+    .d-pad {
+      margin: 4px auto 0;
+      display: grid;
+      grid-template-columns: repeat(3, 66px);
+      gap: 10px;
+    }
+    .btn-dir {
+      height: 62px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--card);
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+    }
+    .btn-dir:active { transform: translateY(3px); background: var(--neon); color: #022c22; box-shadow: none; }
+    .up { grid-column: 2; }
+    .left { grid-column: 1; }
+    .right { grid-column: 3; }
+    .down { grid-column: 2; }
+    .lb {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+    }
+    .lb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    .lb-list { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+    .lb-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      color: #cbd5e1;
+    }
+    .lb-list li:last-child { border-bottom: none; }
+    .lb-list span:last-child { color: var(--neon); font-weight: 800; }
+  </style>
 </head>
 <body>
-
-<div class="game-container">
-    <div class="header">
-        <div class="stat-item">
-            <div class="stat-label">Score</div>
-            <div id="score" class="stat-value">0</div>
-        </div>
-        <div style="font-weight: 900; color: var(--neon); letter-spacing: 2px;">SNAKE PRO</div>
-        <div class="stat-item">
-            <div class="stat-label">Level</div>
-            <div id="level" class="stat-value">1</div>
-        </div>
+  <div class="app">
+    <div class="hud">
+      <div><div class="stat-label">Skor</div><div id="score" class="stat-val">0</div></div>
+      <div class="title-pill">SNAKE CYBER</div>
+      <div style="text-align:right"><div class="stat-label">Level</div><div id="level" class="stat-val">1</div></div>
     </div>
 
-    <canvas id="gameCanvas" width="320" height="320"></canvas>
-
-    <div class="controls-area">
-        <div class="config-row" style="width: 100%;">
-            <select id="difficulty">
-                <option value="easy">🟢 Santuy</option>
-                <option value="normal" selected>🔵 Normal</option>
-                <option value="hard">🔴 Pro</option>
-                <option value="extreme">☠️ Legend</option>
-            </select>
-            <button class="btn-main btn-start" onclick="initGame()">MULAI</button>
-        </div>
-
-        <div class="d-pad">
-            <button class="btn-ctrl btn-up" onclick="changeDirection('UP')">▲</button>
-            <button class="btn-ctrl btn-left" onclick="changeDirection('LEFT')">◀</button>
-            <button class="btn-ctrl btn-right" onclick="changeDirection('RIGHT')">▶</button>
-            <button class="btn-ctrl btn-down" onclick="changeDirection('DOWN')">▼</button>
-        </div>
-
-        <div class="leaderboard" style="width: 100%;">
-            <h3>🏆 TOP RANKS</h3>
-            <ul id="rank-list"></ul>
-            <button class="btn-main btn-reset" onclick="resetRank()" style="margin-top: 10px; font-size: 10px; padding: 5px;">Reset Peringkat</button>
-        </div>
+    <div class="stage">
+      <canvas id="gameCanvas" width="320" height="320"></canvas>
+      <div class="overlay-msg" id="overlay">
+        <h2 id="ov-title">Siap Main?</h2>
+        <p id="ov-sub">Bisa pakai tombol panah, D-Pad, atau swipe layar.</p>
+        <button class="btn-start" style="width:180px" onclick="initGame()">MULAI SEKARANG</button>
+      </div>
     </div>
-</div>
 
-<script>
+    <div class="controls-row">
+      <select id="difficulty">
+        <option value="easy">Santuy</option>
+        <option value="normal" selected>Normal</option>
+        <option value="hard">Pro</option>
+        <option value="extreme">Legend</option>
+      </select>
+      <button class="btn-start" onclick="initGame()">↻ Restart</button>
+    </div>
+
+    <div class="d-pad">
+      <button class="btn-dir up" onclick="changeDirection('UP')">▲</button>
+      <button class="btn-dir left" onclick="changeDirection('LEFT')">◀</button>
+      <button class="btn-dir right" onclick="changeDirection('RIGHT')">▶</button>
+      <button class="btn-dir down" onclick="changeDirection('DOWN')">▼</button>
+    </div>
+
+    <div class="lb">
+      <div class="lb-head">
+        <span>TOP SKOR LOKAL</span>
+        <button onclick="resetRank()" style="background:none;border:none;color:#94a3b8;font-size:11px;cursor:pointer;">Reset</button>
+      </div>
+      <ul class="lb-list" id="rank-list"></ul>
+    </div>
+  </div>
+
+  <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
     const grid = 16;
-    
-    let snake, food, dx, dy, score, level, speed, gameInterval;
-    let gameActive = false;
+    const speedMap = { easy: 155, normal: 115, hard: 80, extreme: 52 };
+    let snake = [], food = {x:0,y:0}, dx = grid, dy = 0, nextDir = null, score = 0, level = 1, speed = 115, timer = null, active = false;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-    const speedMap = { easy: 160, normal: 120, hard: 80, extreme: 50 };
+    function tone(freq, dur = 0.07, type = 'sine') {
+      try {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.07, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
 
     function initGame() {
-        if(gameInterval) clearInterval(gameInterval);
-        
-        const diff = document.getElementById("difficulty").value;
-        speed = speedMap[diff];
-        
-        snake = [{x: 160, y: 160}, {x: 144, y: 160}, {x: 128, y: 160}];
-        dx = grid;
-        dy = 0;
-        score = 0;
-        level = 1;
-        gameActive = true;
-        
-        spawnFood();
-        updateUI();
-        gameInterval = setInterval(update, speed);
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (timer) clearInterval(timer);
+      document.getElementById('overlay').style.display = 'none';
+      speed = speedMap[document.getElementById('difficulty').value];
+      snake = [{x:160,y:160},{x:144,y:160},{x:128,y:160}];
+      dx = grid; dy = 0; nextDir = null; score = 0; level = 1; active = true;
+      spawnFood(); updateUI(); draw();
+      timer = setInterval(update, speed);
     }
 
     function spawnFood() {
-        food = {
-            x: Math.floor(Math.random() * (canvas.width / grid)) * grid,
-            y: Math.floor(Math.random() * (canvas.height / grid)) * grid
-        };
-        // Cek agar tidak muncul di badan ular
-        if(snake.some(s => s.x === food.x && s.y === food.y)) spawnFood();
+      food = {
+        x: Math.floor(Math.random() * (canvas.width / grid)) * grid,
+        y: Math.floor(Math.random() * (canvas.height / grid)) * grid
+      };
+      if (snake.some(s => s.x === food.x && s.y === food.y)) spawnFood();
     }
 
     function changeDirection(dir) {
-        if(!gameActive) return;
-        if(dir === 'UP' && dy === 0) { dx = 0; dy = -grid; }
-        if(dir === 'DOWN' && dy === 0) { dx = 0; dy = grid; }
-        if(dir === 'LEFT' && dx === 0) { dx = -grid; dy = 0; }
-        if(dir === 'RIGHT' && dx === 0) { dx = grid; dy = 0; }
+      if (!active) return;
+      if (dir === 'UP' && dy === 0) nextDir = [0, -grid];
+      if (dir === 'DOWN' && dy === 0) nextDir = [0, grid];
+      if (dir === 'LEFT' && dx === 0) nextDir = [-grid, 0];
+      if (dir === 'RIGHT' && dx === 0) nextDir = [grid, 0];
     }
 
-    // Support Keyboard
     document.addEventListener('keydown', e => {
-        if(e.key === "ArrowUp") changeDirection('UP');
-        if(e.key === "ArrowDown") changeDirection('DOWN');
-        if(e.key === "ArrowLeft") changeDirection('LEFT');
-        if(e.key === "ArrowRight") changeDirection('RIGHT');
+      if (e.key === 'ArrowUp') changeDirection('UP');
+      if (e.key === 'ArrowDown') changeDirection('DOWN');
+      if (e.key === 'ArrowLeft') changeDirection('LEFT');
+      if (e.key === 'ArrowRight') changeDirection('RIGHT');
     });
 
+    // Swipe support
+    let sx = 0, sy = 0;
+    canvas.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
+    canvas.addEventListener('touchend', e => {
+      const mx = e.changedTouches[0].clientX - sx;
+      const my = e.changedTouches[0].clientY - sy;
+      if (Math.abs(mx) > Math.abs(my)) { if (mx > 20) changeDirection('RIGHT'); else if (mx < -20) changeDirection('LEFT'); }
+      else { if (my > 20) changeDirection('DOWN'); else if (my < -20) changeDirection('UP'); }
+    }, {passive:true});
+
     function update() {
-        const head = { x: snake[0].x + dx, y: snake[0].y + dy };
-
-        // Tabrak Tembok atau Badan
-        if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height || 
-            snake.some(s => s.x === head.x && s.y === head.y)) {
-            gameOver();
-            return;
+      if (nextDir) { dx = nextDir[0]; dy = nextDir[1]; nextDir = null; }
+      const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+      if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height || snake.some(s => s.x === head.x && s.y === head.y)) {
+        return gameOver();
+      }
+      snake.unshift(head);
+      if (head.x === food.x && head.y === food.y) {
+        score += 10;
+        tone(640, 0.08, 'triangle');
+        if (score % 50 === 0) {
+          level++;
+          clearInterval(timer);
+          speed = Math.max(42, speed - 8);
+          timer = setInterval(update, speed);
         }
-
-        snake.unshift(head);
-
-        // Makan
-        if (head.x === food.x && head.y === food.y) {
-            score += 10;
-            if(score % 50 === 0) {
-                level++;
-                increaseSpeed();
-            }
-            spawnFood();
-        } else {
-            snake.pop();
-        }
-
-        draw();
-        updateUI();
-    }
-
-    function increaseSpeed() {
-        clearInterval(gameInterval);
-        speed = Math.max(40, speed - 10);
-        gameInterval = setInterval(update, speed);
+        spawnFood();
+      } else {
+        snake.pop();
+      }
+      draw(); updateUI();
     }
 
     function draw() {
-        // Clear Background
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#050a14';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Draw Food (Glow Effect)
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = varColor('--danger');
-        ctx.fillStyle = "#ff3366";
+      // Subtle grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      for (let i = 0; i < canvas.width; i += grid) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke();
+      }
+
+      // Food
+      ctx.shadowBlur = 16; ctx.shadowColor = '#ff3b6b';
+      ctx.fillStyle = '#ff3b6b';
+      ctx.beginPath(); ctx.arc(food.x + grid/2, food.y + grid/2, grid/2 - 2, 0, Math.PI*2); ctx.fill();
+
+      // Snake
+      ctx.shadowBlur = 10; ctx.shadowColor = '#10f5a0';
+      snake.forEach((part, i) => {
+        ctx.fillStyle = i === 0 ? '#10f5a0' : 'rgba(16, 245, 160, 0.58)';
         ctx.beginPath();
-        ctx.arc(food.x + grid/2, food.y + grid/2, grid/2 - 2, 0, Math.PI * 2);
+        ctx.roundRect(part.x + 1, part.y + 1, grid - 2, grid - 2, 5);
         ctx.fill();
-
-        // Draw Snake
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = varColor('--neon');
-        snake.forEach((part, i) => {
-            ctx.fillStyle = i === 0 ? "#00ff99" : "#009966";
-            // Rounded Rectangle
-            fillRoundedRect(ctx, part.x + 1, part.y + 1, grid - 2, grid - 2, 4);
-        });
-        ctx.shadowBlur = 0; // Reset shadow
-    }
-
-    function fillRoundedRect(ctx, x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + w - r, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-        ctx.lineTo(x + w, y + h - r);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        ctx.lineTo(x + r, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-        ctx.lineTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
-        ctx.closePath();
-        ctx.fill();
-    }
-
-    function varColor(name) {
-        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      });
+      ctx.shadowBlur = 0;
     }
 
     function updateUI() {
-        document.getElementById("score").textContent = score;
-        document.getElementById("level").textContent = level;
+      document.getElementById('score').textContent = score;
+      document.getElementById('level').textContent = level;
     }
 
     function gameOver() {
-        gameActive = false;
-        clearInterval(gameInterval);
-        saveScore(score);
-        alert("💀 MISSION FAILED\nSkor Akhir: " + score);
-        loadLeaderboard();
+      active = false;
+      clearInterval(timer);
+      tone(160, 0.25, 'sawtooth');
+      saveScore(score);
+      loadLeaderboard();
+      document.getElementById('ov-title').textContent = 'Game Over!';
+      document.getElementById('ov-sub').textContent = `Skor akhir kamu: ${score} PTS (Level ${level})`;
+      document.getElementById('overlay').style.display = 'flex';
     }
 
-    /* LEADERBOARD LOGIC */
     function saveScore(s) {
-        if(s <= 0) return;
-        let ranks = JSON.parse(localStorage.getItem("dyg_snake_ranks")) || [];
-        ranks.push({score: s, date: new Date().toLocaleDateString()});
-        ranks.sort((a, b) => b.score - a.score);
-        ranks = ranks.slice(0, 10);
-        localStorage.setItem("dyg_snake_ranks", JSON.stringify(ranks));
+      if (s <= 0) return;
+      let ranks = JSON.parse(localStorage.getItem('dyg_snake_ranks')) || [];
+      ranks.push({ score: s, date: new Date().toLocaleDateString('id-ID') });
+      ranks.sort((a,b) => b.score - a.score);
+      localStorage.setItem('dyg_snake_ranks', JSON.stringify(ranks.slice(0, 5)));
     }
 
     function loadLeaderboard() {
-        const ranks = JSON.parse(localStorage.getItem("dyg_snake_ranks")) || [];
-        const list = document.getElementById("rank-list");
-        list.innerHTML = ranks.length ? "" : "<li style='justify-content:center; opacity:0.5'>Belum ada data</li>";
-        ranks.forEach((r, i) => {
-            list.innerHTML += `<li><span>#${i+1} - ${r.date}</span> <span>${r.score} PTS</span></li>`;
-        });
+      const ranks = JSON.parse(localStorage.getItem('dyg_snake_ranks')) || [];
+      const list = document.getElementById('rank-list');
+      list.innerHTML = ranks.length ? '' : '<li style="justify-content:center;color:#64748b">Belum ada rekor</li>';
+      ranks.forEach((r, i) => {
+        list.innerHTML += `<li><span>#${i+1} • ${r.date}</span><span>${r.score} PTS</span></li>`;
+      });
     }
 
     function resetRank() {
-        if(confirm("Hapus semua peringkat?")) {
-            localStorage.removeItem("dyg_snake_ranks");
-            loadLeaderboard();
-        }
+      if (confirm('Hapus semua peringkat?')) {
+        localStorage.removeItem('dyg_snake_ranks');
+        loadLeaderboard();
+      }
     }
 
-    // Load awal
     loadLeaderboard();
-    draw(); // Draw empty board
-</script>
+    draw();
+  </script>
 </body>
 </html>
