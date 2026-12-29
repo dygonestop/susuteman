@@ -20,10 +20,8 @@
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
 
-  <!-- TOAST -->
   <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[92%] px-4 py-3 rounded-2xl text-xs font-extrabold shadow-xl text-white text-center"></div>
 
-  <!-- LOGIN PIN MODAL -->
   <div id="pinGate" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
       <div class="text-center space-y-1">
@@ -45,7 +43,6 @@
     </div>
   </div>
 
-  <!-- HEADER -->
   <header class="sticky top-0 z-30 bg-red-600 text-white shadow">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
@@ -65,25 +62,27 @@
     </div>
   </header>
 
-  <!-- MAIN POS LAYOUT -->
   <main class="max-w-6xl mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
-    <!-- BANNER SHIFT LOCK -->
     <div id="shiftLockBanner" class="hidden lg:col-span-12 bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
       <p id="shiftLockText" class="text-xs font-extrabold">POS terkunci: Buka shift terlebih dahulu.</p>
       <button type="button" onclick="openShiftModal()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black shrink-0">Buka / Tutup Shift</button>
     </div>
 
-    <!-- KIRI: KATALOG MENU -->
     <section class="lg:col-span-7 space-y-3">
       <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="font-black text-sm">Menu Es Susu Teman</h2>
-          <input id="searchMenu" type="text" placeholder="Cari menu..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-44">
+          <div>
+            <h2 class="font-black text-sm">Menu Es Susu Teman</h2>
+            <p id="lblMenuSource" class="text-[10px] text-slate-400 font-bold">Memuat katalog...</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="loadMenuFromCsv(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold">Sync Menu</button>
+            <input id="searchMenu" type="text" placeholder="Cari menu..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-36 sm:w-44">
+          </div>
         </div>
         <div id="menuGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
       </div>
 
-      <!-- RINGKASAN SHIFT -->
       <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
         <div class="bg-slate-50 rounded-2xl p-3">
           <p class="text-[10px] font-bold text-slate-500 uppercase">Modal Awal</p>
@@ -104,7 +103,6 @@
       </div>
     </section>
 
-    <!-- KANAN: KERANJANG & CHECKOUT -->
     <section class="lg:col-span-5">
       <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3 sticky top-20">
         <div class="flex items-center justify-between">
@@ -117,7 +115,6 @@
         </div>
 
         <div class="border-t border-slate-200 pt-3 space-y-2.5 text-xs">
-          <!-- METODE PESANAN & BAYAR -->
           <div class="grid grid-cols-2 gap-2">
             <select id="orderType" class="border border-slate-300 rounded-xl px-2.5 py-2 font-bold">
               <option value="TAKE AWAY">Take Away</option>
@@ -130,7 +127,6 @@
             </select>
           </div>
 
-          <!-- PILIH MEMBER -->
           <div class="space-y-1">
             <label class="text-[10px] font-black uppercase text-slate-500">Member (Opsional)</label>
             <select id="memberSelect" onchange="onMemberChange()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold">
@@ -138,21 +134,18 @@
             </select>
           </div>
 
-          <!-- KODE KLAIM VOUCHER -->
           <div id="claimBox" class="hidden flex gap-1.5">
             <input id="inputClaimCode" type="text" placeholder="Kode Klaim (SST-...)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 uppercase font-mono">
             <button type="button" onclick="checkClaimCode()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white font-bold">Cek</button>
           </div>
           <p id="claimInfo" class="hidden text-[11px] font-bold text-emerald-700"></p>
 
-          <!-- TOTAL -->
           <div class="bg-slate-50 rounded-2xl p-3 space-y-1">
             <div class="flex justify-between"><span>Subtotal</span><span id="lblSubtotal" class="font-bold">Rp 0</span></div>
             <div class="flex justify-between text-emerald-700"><span>Diskon</span><span id="lblDiskon" class="font-bold">- Rp 0</span></div>
             <div class="flex justify-between text-base font-black border-t border-slate-200 pt-1.5"><span>Total</span><span id="lblTotal">Rp 0</span></div>
           </div>
 
-          <!-- UANG DITERIMA -->
           <div id="cashBox" class="grid grid-cols-2 gap-2 items-center">
             <input id="inputUang" type="number" min="0" placeholder="Uang Diterima" oninput="updateTotals()"
               class="border border-slate-300 rounded-xl px-3 py-2 font-bold">
@@ -171,7 +164,6 @@
     </section>
   </main>
 
-  <!-- MODAL SHIFT -->
   <div id="modalShift" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -188,7 +180,6 @@
     </div>
   </div>
 
-  <!-- MODAL PENGELUARAN -->
   <div id="modalExpense" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -205,7 +196,6 @@
     </div>
   </div>
 
-  <!-- MODAL TAMBAH MEMBER -->
   <div id="modalMember" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -221,9 +211,9 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzq22esMmvPcxNF6bAQfXvl6Bscp3E6OqYgwM1oARHYDMRB6tayg_aylfIroumAmHeMQA/exec';
+    const SHEET_MENU_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSSHLymnvYZzsLmCGEnOttQtqu9XHAgFzN0tWLS4VzlrnfVnh8xPlkOshmwNGlWP4c-g8ScLDTyt-Z-/pub?gid=1623637736&single=true&output=csv';
     const PIN_STORAGE_KEY = 'est_pos_pin';
 
-    // Daftar menu default (silakan sesuaikan nama & harga sesuai outlet)
     const MENU_ITEMS = [
       { id: 'm1', name: 'Es Susu Teman Original', price: 10000, cat: 'Susu' },
       { id: 'm2', name: 'Es Susu Teh Manis', price: 10000, cat: 'Teh' },
@@ -243,13 +233,22 @@
     let toastTimer = null;
 
     async function callApi(action, ...args) {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action, args })
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return await res.json();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, args })
+        });
+        const text = await res.text();
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return JSON.parse(text);
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     function rp(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
@@ -266,6 +265,66 @@
     function openShiftModal() { document.getElementById('modalShift').classList.remove('hidden'); }
     function openExpenseModal() { document.getElementById('modalExpense').classList.remove('hidden'); }
     function openMemberModal() { document.getElementById('modalMember').classList.remove('hidden'); }
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = '', inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          out.push(cur.trim());
+          cur = '';
+        } else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function parseMenuFromSheetCsv(csvText) {
+      const lines = String(csvText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+      const idxId = headers.findIndex(h => h === 'id' || h.includes('kode'));
+      const idxName = headers.findIndex(h => h.includes('nama') || h.includes('menu') || h.includes('item') || h.includes('name'));
+      const idxPrice = headers.findIndex(h => h.includes('harga') || h.includes('price') || h.includes('tarif'));
+      const idxCat = headers.findIndex(h => h.includes('kategori') || h.includes('cat') || h.includes('jenis'));
+      const nameCol = idxName >= 0 ? idxName : 0;
+      const priceCol = idxPrice >= 0 ? idxPrice : 1;
+
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        const name = String(cols[nameCol] || '').trim();
+        const price = Number(String(cols[priceCol] || '0').replace(/\D/g, '')) || 0;
+        const id = (idxId >= 0 && cols[idxId]) ? cols[idxId] : ('m' + i);
+        const cat = (idxCat >= 0 && cols[idxCat]) ? cols[idxCat] : 'Umum';
+        if (name && price > 0) rows.push({ id, name, price, cat });
+      }
+      return rows;
+    }
+
+    async function loadMenuFromCsv(showNotice = false) {
+      const lbl = document.getElementById('lblMenuSource');
+      try {
+        const res = await fetch(`${SHEET_MENU_CSV_URL}&_t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const parsed = parseMenuFromSheetCsv(await res.text());
+        if (parsed.length) {
+          MENU_ITEMS.splice(0, MENU_ITEMS.length, ...parsed);
+          renderMenu(document.getElementById('searchMenu').value);
+          lbl.textContent = `Sumber: Google Sheets CSV (${parsed.length} menu)`;
+          if (showNotice) toast('Menu berhasil disinkron dari Google Sheets.', false);
+          return;
+        }
+        throw new Error('CSV kosong');
+      } catch (_) {
+        lbl.textContent = 'Sumber: Katalog bawaan (fallback)';
+        if (showNotice) toast('Gagal memuat CSV Sheet, pakai katalog bawaan.', true);
+      }
+    }
 
     function renderMenu(filter = '') {
       const kw = filter.trim().toLowerCase();
@@ -310,10 +369,7 @@
       renderCart();
     }
 
-    function getSubtotal() {
-      return cart.reduce((sum, it) => sum + (it.price * it.qty), 0);
-    }
-
+    function getSubtotal() { return cart.reduce((sum, it) => sum + (it.price * it.qty), 0); }
     function getDiscount() {
       if (!appliedClaim) return 0;
       const sub = getSubtotal();
@@ -401,9 +457,7 @@
           document.getElementById('sumCash').textContent = rp(v.penjualanCash);
           document.getElementById('sumQris').textContent = rp(v.qris);
           document.getElementById('sumExp').textContent = rp(v.pengeluaran);
-          document.getElementById('lblShiftHeader').textContent = sRes.isOpen
-            ? `Shift Aktif: ${sRes.shiftId}`
-            : 'Shift Belum Dibuka';
+          document.getElementById('lblShiftHeader').textContent = sRes.isOpen ? `Shift Aktif: ${sRes.shiftId}` : 'Shift Belum Dibuka';
           document.getElementById('shiftModalStatus').textContent = sRes.isOpen
             ? `Status: TERBUKA (${sRes.shiftId}) — Kasir: ${sRes.openKasir || '-'}`
             : 'Status: TERTUTUP — Silakan buka shift baru.';
@@ -436,9 +490,7 @@
         toast(res.message, false);
         closeModal('modalShift');
         loadShiftAndMembers();
-      } catch (err) {
-        toast('Error: ' + err.message, true);
-      }
+      } catch (err) { toast('Error: ' + err.message, true); }
     }
 
     async function submitExpense() {
@@ -454,9 +506,7 @@
         document.getElementById('expHarga').value = '';
         closeModal('modalExpense');
         loadShiftAndMembers();
-      } catch (err) {
-        toast('Error: ' + err.message, true);
-      }
+      } catch (err) { toast('Error: ' + err.message, true); }
     }
 
     async function submitNewMember() {
@@ -471,9 +521,7 @@
         document.getElementById('newMemWa').value = '';
         closeModal('modalMember');
         loadShiftAndMembers();
-      } catch (err) {
-        toast('Error: ' + err.message, true);
-      }
+      } catch (err) { toast('Error: ' + err.message, true); }
     }
 
     async function checkoutOrder() {
@@ -490,18 +538,15 @@
           orderType: document.getElementById('orderType').value,
           paymentMethod: document.getElementById('paymentMethod').value,
           memberLabel: memObj ? memObj.nama : 'Umum',
-          memberWa: memberWa,
+          memberWa,
           wa: memberWa,
           subtotalAsli: getSubtotal(),
           uangDiterima: Number(document.getElementById('inputUang').value) || 0,
           claimCode: appliedClaim ? appliedClaim.kode : '',
           voucherName: appliedClaim ? appliedClaim.namaVoucher : '',
           items: cart.map(it => ({
-            name: it.name,
-            qty: it.qty,
-            origSubtotal: it.price * it.qty,
-            subtotal: it.price * it.qty,
-            discountRp: 0
+            name: it.name, qty: it.qty,
+            origSubtotal: it.price * it.qty, subtotal: it.price * it.qty, discountRp: 0
           }))
         };
         const res = await callApi('simpanNota', payload);
@@ -510,37 +555,25 @@
         clearCart();
         document.getElementById('inputUang').value = '';
         loadShiftAndMembers();
-      } catch (err) {
-        toast('Error: ' + err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Simpan Nota Transaksi';
-      }
+      } catch (err) { toast('Error: ' + err.message, true); }
+      finally { btn.disabled = false; btn.textContent = 'Simpan Nota Transaksi'; }
     }
 
     document.getElementById('formPin').addEventListener('submit', async e => {
       e.preventDefault();
       const pin = document.getElementById('inputPin').value.trim();
       const btn = document.getElementById('btnUnlock');
-      btn.disabled = true;
-      btn.textContent = 'Memeriksa...';
+      btn.disabled = true; btn.textContent = 'Memeriksa...';
       try {
         const res = await callApi('getShiftStateAndSummary', pin);
-        if (res.status !== 'success') {
-          toast(res.message || 'PIN tidak valid.', true);
-          return;
-        }
+        if (res.status !== 'success') return toast(res.message || 'PIN tidak valid.', true);
         appPin = pin;
         sessionStorage.setItem(PIN_STORAGE_KEY, pin);
         document.getElementById('pinGate').classList.add('hidden');
         renderMenu();
         loadShiftAndMembers();
-      } catch (err) {
-        toast('Gagal konek server: ' + err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Masuk POS';
-      }
+      } catch (err) { toast('Gagal konek server: ' + err.message, true); }
+      finally { btn.disabled = false; btn.textContent = 'Masuk POS'; }
     });
 
     function logoutPin() {
@@ -550,9 +583,9 @@
       document.getElementById('pinGate').classList.remove('hidden');
     }
 
-    // Auto-login jika PIN tersimpan di session
     (function init() {
       renderMenu();
+      loadMenuFromCsv(false);
       const saved = sessionStorage.getItem(PIN_STORAGE_KEY);
       if (saved) {
         appPin = saved;
