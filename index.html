@@ -3,62 +3,563 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Es Susu Teman - Kasir</title>
+  <title>Es Susu Teman — POS Kasir</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    html, body, iframe { margin: 0; padding: 0; width: 100%; height: 100%; border: 0; display: block; }
-    body { overflow: hidden; background: #f4f7f6; font-family: system-ui, sans-serif; }
-    #fallback {
-      display: none; position: fixed; inset: 0; padding: 24px;
-      align-items: center; justify-content: center; text-align: center;
-      background: #f4f7f6; color: #0f172a;
-    }
-    .card {
-      max-width: 360px; width: 100%; background: #fff; border: 1px solid #cbd5e1;
-      border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(15, 23, 42, .08);
-    }
-    .btn {
-      display: inline-block; margin-top: 12px; padding: 10px 16px; border-radius: 12px;
-      background: #059669; color: #fff; font-weight: 700; text-decoration: none; font-size: 14px;
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 9999px;
+      animation: spinSlow .7s linear infinite;
+      display: inline-block;
+      vertical-align: -2px;
     }
   </style>
 </head>
-<body>
-  <iframe id="appFrame" allow="clipboard-read; clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
 
-  <div id="fallback">
-    <div class="card">
-      <div style="font-weight:800;font-size:16px">Halaman belum termuat</div>
-      <p style="font-size:13px;color:#475569;margin:8px 0 0">
-        Jika di HP masih mentok, buka langsung tautan di bawah atau pakai mode Samaran (Incognito) dengan 1 akun Google.
-      </p>
-      <a id="directLink" class="btn" href="#" target="_blank" rel="noopener">Buka Web App Langsung</a>
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[92%] px-4 py-3 rounded-2xl text-xs font-extrabold shadow-xl text-white text-center"></div>
+
+  <!-- LOGIN PIN MODAL -->
+  <div id="pinGate" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-red-600 text-amber-300 font-black flex items-center justify-center text-lg shadow">EST</div>
+        <h1 class="text-lg font-black">Es Susu Teman POS</h1>
+        <p class="text-xs text-slate-500">Masukkan PIN Kasir / Owner untuk membuka aplikasi</p>
+      </div>
+      <form id="formPin" class="space-y-3">
+        <input id="inputPin" type="password" inputmode="numeric" required placeholder="PIN Akses"
+          class="w-full text-center tracking-[0.4em] font-black text-lg border border-slate-300 rounded-2xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-600">
+        <button id="btnUnlock" type="submit"
+          class="w-full bg-red-600 hover:bg-red-700 text-white font-black py-3 rounded-2xl text-sm shadow transition">
+          Masuk POS
+        </button>
+      </form>
+      <a href="./member.html" class="block text-center text-xs font-bold text-emerald-700 hover:underline pt-1">
+        Buka Portal Member (TemanKU) →
+      </a>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-30 bg-red-600 text-white shadow">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-400 text-emerald-950 font-black text-xs flex items-center justify-center shadow">EST</div>
+        <div>
+          <h1 class="font-black text-sm leading-tight">Es Susu Teman POS</h1>
+          <p id="lblShiftHeader" class="text-[11px] text-amber-200 font-bold leading-tight">Memeriksa shift...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openShiftModal()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">Shift</button>
+        <button type="button" onclick="openExpenseModal()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">Pengeluaran</button>
+        <button type="button" onclick="openMemberModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 text-emerald-950 hover:bg-amber-300 text-xs font-black">+ Member</button>
+        <a href="./member.html" class="hidden sm:inline-block px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-xs font-bold">Portal</a>
+        <button type="button" onclick="logoutPin()" class="px-2.5 py-1.5 rounded-xl bg-slate-900/40 hover:bg-slate-900/60 text-xs font-bold">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN POS LAYOUT -->
+  <main class="max-w-6xl mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <!-- BANNER SHIFT LOCK -->
+    <div id="shiftLockBanner" class="hidden lg:col-span-12 bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+      <p id="shiftLockText" class="text-xs font-extrabold">POS terkunci: Buka shift terlebih dahulu.</p>
+      <button type="button" onclick="openShiftModal()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black shrink-0">Buka / Tutup Shift</button>
+    </div>
+
+    <!-- KIRI: KATALOG MENU -->
+    <section class="lg:col-span-7 space-y-3">
+      <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-black text-sm">Menu Es Susu Teman</h2>
+          <input id="searchMenu" type="text" placeholder="Cari menu..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-44">
+        </div>
+        <div id="menuGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- RINGKASAN SHIFT -->
+      <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <div class="bg-slate-50 rounded-2xl p-3">
+          <p class="text-[10px] font-bold text-slate-500 uppercase">Modal Awal</p>
+          <p id="sumModal" class="font-black text-sm mt-0.5">Rp 0</p>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl p-3">
+          <p class="text-[10px] font-bold text-emerald-700 uppercase">Cash</p>
+          <p id="sumCash" class="font-black text-sm text-emerald-800 mt-0.5">Rp 0</p>
+        </div>
+        <div class="bg-sky-50 rounded-2xl p-3">
+          <p class="text-[10px] font-bold text-sky-700 uppercase">QRIS</p>
+          <p id="sumQris" class="font-black text-sm text-sky-800 mt-0.5">Rp 0</p>
+        </div>
+        <div class="bg-rose-50 rounded-2xl p-3">
+          <p class="text-[10px] font-bold text-rose-700 uppercase">Pengeluaran</p>
+          <p id="sumExp" class="font-black text-sm text-rose-800 mt-0.5">Rp 0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- KANAN: KERANJANG & CHECKOUT -->
+    <section class="lg:col-span-5">
+      <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3 sticky top-20">
+        <div class="flex items-center justify-between">
+          <h2 class="font-black text-sm">Keranjang</h2>
+          <button type="button" onclick="clearCart()" class="text-[11px] font-bold text-rose-600 hover:underline">Kosongkan</button>
+        </div>
+
+        <div id="cartList" class="space-y-2 max-h-56 overflow-y-auto text-xs">
+          <p class="text-slate-400 text-center py-6">Keranjang masih kosong</p>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3 space-y-2.5 text-xs">
+          <!-- METODE PESANAN & BAYAR -->
+          <div class="grid grid-cols-2 gap-2">
+            <select id="orderType" class="border border-slate-300 rounded-xl px-2.5 py-2 font-bold">
+              <option value="TAKE AWAY">Take Away</option>
+              <option value="DINE IN">Dine In</option>
+              <option value="DELIVERY">Delivery</option>
+            </select>
+            <select id="paymentMethod" onchange="updateTotals()" class="border border-slate-300 rounded-xl px-2.5 py-2 font-bold">
+              <option value="CASH">CASH</option>
+              <option value="QRIS">QRIS</option>
+            </select>
+          </div>
+
+          <!-- PILIH MEMBER -->
+          <div class="space-y-1">
+            <label class="text-[10px] font-black uppercase text-slate-500">Member (Opsional)</label>
+            <select id="memberSelect" onchange="onMemberChange()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold">
+              <option value="">Umum (Non-Member)</option>
+            </select>
+          </div>
+
+          <!-- KODE KLAIM VOUCHER -->
+          <div id="claimBox" class="hidden flex gap-1.5">
+            <input id="inputClaimCode" type="text" placeholder="Kode Klaim (SST-...)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 uppercase font-mono">
+            <button type="button" onclick="checkClaimCode()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white font-bold">Cek</button>
+          </div>
+          <p id="claimInfo" class="hidden text-[11px] font-bold text-emerald-700"></p>
+
+          <!-- TOTAL -->
+          <div class="bg-slate-50 rounded-2xl p-3 space-y-1">
+            <div class="flex justify-between"><span>Subtotal</span><span id="lblSubtotal" class="font-bold">Rp 0</span></div>
+            <div class="flex justify-between text-emerald-700"><span>Diskon</span><span id="lblDiskon" class="font-bold">- Rp 0</span></div>
+            <div class="flex justify-between text-base font-black border-t border-slate-200 pt-1.5"><span>Total</span><span id="lblTotal">Rp 0</span></div>
+          </div>
+
+          <!-- UANG DITERIMA -->
+          <div id="cashBox" class="grid grid-cols-2 gap-2 items-center">
+            <input id="inputUang" type="number" min="0" placeholder="Uang Diterima" oninput="updateTotals()"
+              class="border border-slate-300 rounded-xl px-3 py-2 font-bold">
+            <div class="text-right">
+              <p class="text-[10px] text-slate-500">Kembalian</p>
+              <p id="lblKembali" class="font-black text-emerald-700 text-sm">Rp 0</p>
+            </div>
+          </div>
+
+          <button id="btnCheckout" type="button" onclick="checkoutOrder()"
+            class="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-black py-3 rounded-2xl text-sm shadow transition">
+            Simpan Nota Transaksi
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL SHIFT -->
+  <div id="modalShift" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-base">Buka / Tutup Shift</h3>
+        <button type="button" onclick="closeModal('modalShift')" class="w-8 h-8 rounded-full bg-slate-100 text-xs font-black">✕</button>
+      </div>
+      <p id="shiftModalStatus" class="text-xs font-bold text-slate-600"></p>
+      <input id="shiftKasir" type="text" placeholder="Nama Kasir" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+      <input id="shiftNominal" type="number" min="0" placeholder="Modal Awal / Cash Real (Rp)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="submitShift('BUKA')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-black py-2.5 rounded-xl text-xs">Buka Shift</button>
+        <button type="button" onclick="submitShift('TUTUP')" class="bg-red-600 hover:bg-red-700 text-white font-black py-2.5 rounded-xl text-xs">Tutup Shift</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PENGELUARAN -->
+  <div id="modalExpense" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-base">Input Pengeluaran</h3>
+        <button type="button" onclick="closeModal('modalExpense')" class="w-8 h-8 rounded-full bg-slate-100 text-xs font-black">✕</button>
+      </div>
+      <input id="expNama" type="text" placeholder="Nama barang (mis: Es Batu)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+      <div class="grid grid-cols-2 gap-2">
+        <input id="expQty" type="number" min="1" value="1" placeholder="Qty" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+        <input id="expHarga" type="number" min="0" placeholder="Harga Satuan" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+      </div>
+      <input id="expKasir" type="text" placeholder="Nama Kasir" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+      <button type="button" onclick="submitExpense()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-2.5 rounded-xl text-xs">Simpan Pengeluaran</button>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH MEMBER -->
+  <div id="modalMember" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-base">Daftar Member Baru</h3>
+        <button type="button" onclick="closeModal('modalMember')" class="w-8 h-8 rounded-full bg-slate-100 text-xs font-black">✕</button>
+      </div>
+      <input id="newMemNama" type="text" placeholder="Nama Member" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+      <input id="newMemWa" type="tel" placeholder="No WA (08...)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+      <input id="newMemCabang" type="text" placeholder="Cabang Asal (opsional)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+      <button type="button" onclick="submitNewMember()" class="w-full bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black py-2.5 rounded-xl text-xs">Simpan Member</button>
     </div>
   </div>
 
   <script>
-    const EXEC_URL = 'https://script.google.com/macros/s/AKfycbza3wG_LLZylwaM1AXVa5oLSiFgUiV_-Asq8APB0KWk-Zx_Y3KacQPi2g2uKtpyhY4q1A/exec';
-    const frame = document.getElementById('appFrame');
-    const fallback = document.getElementById('fallback');
-    const directLink = document.getElementById('directLink');
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzq22esMmvPcxNF6bAQfXvl6Bscp3E6OqYgwM1oARHYDMRB6tayg_aylfIroumAmHeMQA/exec';
+    const PIN_STORAGE_KEY = 'est_pos_pin';
 
-    const inParams = new URLSearchParams(window.location.search);
-    const targetUrl = new URL(EXEC_URL);
-    for (const [k, v] of inParams.entries()) {
-      targetUrl.searchParams.set(k, v);
+    // Daftar menu default (silakan sesuaikan nama & harga sesuai outlet)
+    const MENU_ITEMS = [
+      { id: 'm1', name: 'Es Susu Teman Original', price: 10000, cat: 'Susu' },
+      { id: 'm2', name: 'Es Susu Teh Manis', price: 10000, cat: 'Teh' },
+      { id: 'm3', name: 'Es Susu Coklat', price: 12000, cat: 'Susu' },
+      { id: 'm4', name: 'Es Susu Matcha', price: 12000, cat: 'Susu' },
+      { id: 'm5', name: 'Es Susu Taro', price: 12000, cat: 'Susu' },
+      { id: 'm6', name: 'Es Susu Red Velvet', price: 12000, cat: 'Susu' },
+      { id: 'm7', name: 'Es Susu Kopi Teman', price: 13000, cat: 'Kopi' },
+      { id: 'm8', name: 'Topping Boba / Jelly', price: 3000, cat: 'Topping' }
+    ];
+
+    let appPin = '';
+    let cart = [];
+    let members = [];
+    let shiftState = { isOpen: false, overdueClose: false, shiftId: '' };
+    let appliedClaim = null;
+    let toastTimer = null;
+
+    async function callApi(action, ...args) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, args })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
     }
-    if (!targetUrl.searchParams.get('page')) {
-      targetUrl.searchParams.set('page', 'pos');
+
+    function rp(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
+    function toast(msg, isErr) {
+      const el = document.getElementById('toast');
+      el.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[92%] px-4 py-3 rounded-2xl text-xs font-extrabold shadow-xl text-white text-center ' + (isErr ? 'bg-rose-600' : 'bg-emerald-800');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    const finalUrl = targetUrl.toString();
-    directLink.href = finalUrl;
-    frame.src = finalUrl;
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openShiftModal() { document.getElementById('modalShift').classList.remove('hidden'); }
+    function openExpenseModal() { document.getElementById('modalExpense').classList.remove('hidden'); }
+    function openMemberModal() { document.getElementById('modalMember').classList.remove('hidden'); }
 
-    let loaded = false;
-    frame.addEventListener('load', () => { loaded = true; });
-    setTimeout(() => {
-      if (!loaded) fallback.style.display = 'flex';
-    }, 9000);
+    function renderMenu(filter = '') {
+      const kw = filter.trim().toLowerCase();
+      const list = MENU_ITEMS.filter(m => !kw || m.name.toLowerCase().includes(kw) || m.cat.toLowerCase().includes(kw));
+      document.getElementById('menuGrid').innerHTML = list.map(m => `
+        <button type="button" onclick="addToCart('${m.id}')"
+          class="text-left border border-slate-200 hover:border-red-500 bg-slate-50 hover:bg-red-50/40 rounded-2xl p-3 transition">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">${m.cat}</p>
+          <p class="font-extrabold text-xs mt-0.5 leading-snug">${m.name}</p>
+          <p class="font-black text-red-600 text-xs mt-1">${rp(m.price)}</p>
+        </button>
+      `).join('');
+    }
+    document.getElementById('searchMenu').addEventListener('input', e => renderMenu(e.target.value));
+
+    function addToCart(id) {
+      const item = MENU_ITEMS.find(m => m.id === id);
+      if (!item) return;
+      const found = cart.find(c => c.id === id);
+      if (found) found.qty++;
+      else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+      appliedClaim = null;
+      document.getElementById('claimInfo').classList.add('hidden');
+      renderCart();
+    }
+
+    function changeQty(id, delta) {
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      appliedClaim = null;
+      document.getElementById('claimInfo').classList.add('hidden');
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      appliedClaim = null;
+      document.getElementById('inputClaimCode').value = '';
+      document.getElementById('claimInfo').classList.add('hidden');
+      renderCart();
+    }
+
+    function getSubtotal() {
+      return cart.reduce((sum, it) => sum + (it.price * it.qty), 0);
+    }
+
+    function getDiscount() {
+      if (!appliedClaim) return 0;
+      const sub = getSubtotal();
+      const d = (Number(appliedClaim.diskonRp) || 0) + Math.floor(sub * (Number(appliedClaim.diskonPersen) || 0) / 100);
+      return Math.min(sub, d);
+    }
+
+    function renderCart() {
+      const box = document.getElementById('cartList');
+      if (!cart.length) {
+        box.innerHTML = '<p class="text-slate-400 text-center py-6">Keranjang masih kosong</p>';
+      } else {
+        box.innerHTML = cart.map(it => `
+          <div class="flex items-center justify-between gap-2 border border-slate-200 rounded-xl px-2.5 py-2">
+            <div class="min-w-0">
+              <p class="font-bold truncate">${it.name}</p>
+              <p class="text-[10px] text-slate-500">${rp(it.price)} × ${it.qty}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="changeQty('${it.id}', -1)" class="w-6 h-6 rounded-lg bg-slate-100 font-black">−</button>
+              <span class="w-4 text-center font-black">${it.qty}</span>
+              <button type="button" onclick="changeQty('${it.id}', 1)" class="w-6 h-6 rounded-lg bg-slate-100 font-black">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      updateTotals();
+    }
+
+    function updateTotals() {
+      const sub = getSubtotal();
+      const disc = getDiscount();
+      const total = Math.max(0, sub - disc);
+      document.getElementById('lblSubtotal').textContent = rp(sub);
+      document.getElementById('lblDiskon').textContent = '- ' + rp(disc);
+      document.getElementById('lblTotal').textContent = rp(total);
+
+      const method = document.getElementById('paymentMethod').value;
+      document.getElementById('cashBox').classList.toggle('hidden', method !== 'CASH');
+      const uang = Number(document.getElementById('inputUang').value) || 0;
+      const kembali = method === 'CASH' && uang > 0 ? Math.max(0, uang - total) : 0;
+      document.getElementById('lblKembali').textContent = rp(kembali);
+    }
+
+    function onMemberChange() {
+      const wa = document.getElementById('memberSelect').value;
+      document.getElementById('claimBox').classList.toggle('hidden', !wa);
+      appliedClaim = null;
+      document.getElementById('claimInfo').classList.add('hidden');
+      updateTotals();
+    }
+
+    async function checkClaimCode() {
+      const wa = document.getElementById('memberSelect').value;
+      const code = document.getElementById('inputClaimCode').value.trim().toUpperCase();
+      if (!wa || !code) return toast('Pilih member dan masukkan kode klaim.', true);
+      try {
+        const res = await callApi('lookupClaimCodeForPos', wa, code, getSubtotal(), appPin);
+        if (res.status !== 'success') {
+          appliedClaim = null;
+          document.getElementById('claimInfo').classList.add('hidden');
+          return toast(res.message || 'Kode klaim tidak valid.', true);
+        }
+        appliedClaim = res.claim;
+        const info = document.getElementById('claimInfo');
+        info.textContent = '✓ ' + (appliedClaim.namaVoucher || 'Voucher') + ' diterapkan';
+        info.classList.remove('hidden');
+        updateTotals();
+        toast('Kode klaim valid!', false);
+      } catch (err) {
+        toast('Gagal cek kode: ' + err.message, true);
+      }
+    }
+
+    async function loadShiftAndMembers() {
+      try {
+        const [sRes, mRes] = await Promise.all([
+          callApi('getShiftStateAndSummary', appPin),
+          callApi('getMembers', appPin)
+        ]);
+        if (sRes.status === 'success') {
+          shiftState = sRes;
+          const v = sRes.values || {};
+          document.getElementById('sumModal').textContent = rp(v.modalAwal);
+          document.getElementById('sumCash').textContent = rp(v.penjualanCash);
+          document.getElementById('sumQris').textContent = rp(v.qris);
+          document.getElementById('sumExp').textContent = rp(v.pengeluaran);
+          document.getElementById('lblShiftHeader').textContent = sRes.isOpen
+            ? `Shift Aktif: ${sRes.shiftId}`
+            : 'Shift Belum Dibuka';
+          document.getElementById('shiftModalStatus').textContent = sRes.isOpen
+            ? `Status: TERBUKA (${sRes.shiftId}) — Kasir: ${sRes.openKasir || '-'}`
+            : 'Status: TERTUTUP — Silakan buka shift baru.';
+          const locked = !sRes.isOpen || sRes.overdueClose;
+          document.getElementById('shiftLockBanner').classList.toggle('hidden', !locked);
+          document.getElementById('shiftLockText').textContent = sRes.overdueClose
+            ? 'Shift melewati jam 04:00. Wajib tutup shift terlebih dahulu!'
+            : 'POS terkunci: Buka shift kasir terlebih dahulu sebelum transaksi.';
+        }
+        if (mRes.status === 'success') {
+          members = mRes.members || [];
+          const sel = document.getElementById('memberSelect');
+          const cur = sel.value;
+          sel.innerHTML = '<option value="">Umum (Non-Member)</option>' +
+            members.map(m => `<option value="${m.wa}">${m.nama} (${m.wa}) — ${m.poin} poin</option>`).join('');
+          sel.value = cur;
+        }
+      } catch (err) {
+        toast('Gagal sinkron data: ' + err.message, true);
+      }
+    }
+
+    async function submitShift(mode) {
+      const kasir = document.getElementById('shiftKasir').value.trim();
+      const nominal = Number(document.getElementById('shiftNominal').value) || 0;
+      if (!kasir) return toast('Nama kasir wajib diisi.', true);
+      try {
+        const res = await callApi('aksiShiftKasir', { pin: appPin, mode, kasir, nominal });
+        if (res.status !== 'success') return toast(res.message || 'Gagal aksi shift.', true);
+        toast(res.message, false);
+        closeModal('modalShift');
+        loadShiftAndMembers();
+      } catch (err) {
+        toast('Error: ' + err.message, true);
+      }
+    }
+
+    async function submitExpense() {
+      const namaBarang = document.getElementById('expNama').value.trim();
+      const qty = Number(document.getElementById('expQty').value) || 1;
+      const hargaSatuan = Number(document.getElementById('expHarga').value) || 0;
+      const kasir = document.getElementById('expKasir').value.trim() || 'Kasir POS';
+      try {
+        const res = await callApi('simpanPengeluaranPos', { pin: appPin, namaBarang, qty, hargaSatuan, kasir });
+        if (res.status !== 'success') return toast(res.message || 'Gagal simpan pengeluaran.', true);
+        toast(res.message, false);
+        document.getElementById('expNama').value = '';
+        document.getElementById('expHarga').value = '';
+        closeModal('modalExpense');
+        loadShiftAndMembers();
+      } catch (err) {
+        toast('Error: ' + err.message, true);
+      }
+    }
+
+    async function submitNewMember() {
+      const nama = document.getElementById('newMemNama').value.trim();
+      const wa = document.getElementById('newMemWa').value.trim();
+      const cabang = document.getElementById('newMemCabang').value.trim();
+      try {
+        const res = await callApi('simpanMember', { pin: appPin, nama, wa, cabang, sumber: 'Kasir' });
+        if (res.status !== 'success') return toast(res.message || 'Gagal simpan member.', true);
+        toast(res.message, false);
+        document.getElementById('newMemNama').value = '';
+        document.getElementById('newMemWa').value = '';
+        closeModal('modalMember');
+        loadShiftAndMembers();
+      } catch (err) {
+        toast('Error: ' + err.message, true);
+      }
+    }
+
+    async function checkoutOrder() {
+      if (!cart.length) return toast('Keranjang masih kosong.', true);
+      if (!shiftState.isOpen) return toast('Buka shift dulu sebelum transaksi.', true);
+      const memberWa = document.getElementById('memberSelect').value;
+      const memObj = members.find(m => m.wa === memberWa);
+      const btn = document.getElementById('btnCheckout');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Menyimpan...';
+      try {
+        const payload = {
+          pin: appPin,
+          orderType: document.getElementById('orderType').value,
+          paymentMethod: document.getElementById('paymentMethod').value,
+          memberLabel: memObj ? memObj.nama : 'Umum',
+          memberWa: memberWa,
+          wa: memberWa,
+          subtotalAsli: getSubtotal(),
+          uangDiterima: Number(document.getElementById('inputUang').value) || 0,
+          claimCode: appliedClaim ? appliedClaim.kode : '',
+          voucherName: appliedClaim ? appliedClaim.namaVoucher : '',
+          items: cart.map(it => ({
+            name: it.name,
+            qty: it.qty,
+            origSubtotal: it.price * it.qty,
+            subtotal: it.price * it.qty,
+            discountRp: 0
+          }))
+        };
+        const res = await callApi('simpanNota', payload);
+        if (res.status !== 'success') return toast(res.message || 'Gagal menyimpan nota.', true);
+        toast(`Nota ${res.noNota} tersimpan! Total ${rp(res.total)}`, false);
+        clearCart();
+        document.getElementById('inputUang').value = '';
+        loadShiftAndMembers();
+      } catch (err) {
+        toast('Error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Nota Transaksi';
+      }
+    }
+
+    document.getElementById('formPin').addEventListener('submit', async e => {
+      e.preventDefault();
+      const pin = document.getElementById('inputPin').value.trim();
+      const btn = document.getElementById('btnUnlock');
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+      try {
+        const res = await callApi('getShiftStateAndSummary', pin);
+        if (res.status !== 'success') {
+          toast(res.message || 'PIN tidak valid.', true);
+          return;
+        }
+        appPin = pin;
+        sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+        document.getElementById('pinGate').classList.add('hidden');
+        renderMenu();
+        loadShiftAndMembers();
+      } catch (err) {
+        toast('Gagal konek server: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk POS';
+      }
+    });
+
+    function logoutPin() {
+      appPin = '';
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      document.getElementById('inputPin').value = '';
+      document.getElementById('pinGate').classList.remove('hidden');
+    }
+
+    // Auto-login jika PIN tersimpan di session
+    (function init() {
+      renderMenu();
+      const saved = sessionStorage.getItem(PIN_STORAGE_KEY);
+      if (saved) {
+        appPin = saved;
+        document.getElementById('pinGate').classList.add('hidden');
+        loadShiftAndMembers();
+      }
+    })();
   </script>
 </body>
 </html>
