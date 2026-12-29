@@ -3,77 +3,949 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Es Susu Teman - Portal Member</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Es Susu TemanKU - Portal Member</title>
   <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #eef4f2;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
-    .top-bar {
-      height: 44px;
-      background: #1B4332;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 0 12px;
-      font-size: 12px;
-      font-weight: 800;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, .12);
-    }
-    .brand-title {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .bar-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .bar-btn {
-      background: #fff;
-      color: #1B4332;
-      text-decoration: none;
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 11px;
-      font-weight: 800;
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 15px; height: 15px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 9999px;
+      animation: spinSlow .7s linear infinite;
       display: inline-block;
+      vertical-align: -2px;
     }
-    .bar-btn.ghost {
-      background: rgba(255, 255, 255, .16);
-      color: #fff;
+    .member-card-bg {
+      background: radial-gradient(circle at top right, rgba(251, 191, 36, 0.35), transparent 48%),
+                  linear-gradient(135deg, #064e3b 0%, #047857 55%, #b91c1c 145%);
     }
-    iframe {
-      width: 100%;
-      height: calc(100% - 44px);
-      border: 0;
-      display: block;
+    .coupon-cut {
+      border-left: 2px dashed #cbd5e1;
     }
   </style>
 </head>
-<body>
-  <div class="top-bar">
-    <span class="brand-title">Es Susu Teman • SMG02 Sambiroto</span>
-    <div class="bar-actions">
-      <a class="bar-btn ghost" href="hub.html">Menu Utama</a>
-      <a class="bar-btn" href="member.html" target="_blank" rel="noopener">Member</a>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-20">
+  <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] max-w-sm w-[92%] rounded-2xl px-4 py-3 text-xs font-extrabold shadow-2xl pointer-events-none transition"></div>
+
+  <header class="sticky top-0 z-30 bg-red-600 text-white shadow-md">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-400 text-emerald-950 font-black text-xs flex items-center justify-center shadow">
+          EST
+        </div>
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-amber-200 leading-none">Loyalty App</p>
+          <h1 class="text-base font-black tracking-tight leading-tight">TemanKU Member</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="btnRefresh" class="hidden px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold transition">
+          Sync
+        </button>
+        <button type="button" id="btnLogout" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-900/35 hover:bg-slate-900/55 text-[11px] font-bold transition">
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="max-w-xl mx-auto px-4 pt-4 space-y-4">
+    <div id="noticeBox" class="hidden rounded-2xl px-4 py-3 text-xs font-bold shadow-sm"></div>
+
+    <section id="authSection" class="space-y-4">
+      <div class="member-card-bg text-white rounded-3xl p-5 shadow-lg">
+        <p class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">Es Susu Teman</p>
+        <h2 class="text-xl font-black mt-0.5">Kumpulkan Poin &amp; Tukar Voucher</h2>
+        <p class="text-xs text-emerald-100 mt-1">Tunjukkan kode klaim ke kasir saat transaksi untuk potongan langsung.</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-1.5 shadow-sm border border-slate-200 grid grid-cols-2 gap-1.5">
+        <button type="button" id="tabLogin" class="py-2.5 rounded-xl text-xs font-black bg-red-600 text-white transition">
+          Masuk Akun
+        </button>
+        <button type="button" id="tabRegister" class="py-2.5 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-50 transition">
+          Daftar Baru
+        </button>
+      </div>
+
+      <div id="panelLogin" class="bg-white border border-slate-200 rounded-3xl p-5 space-y-3 shadow-sm">
+        <form id="formLogin" class="space-y-3">
+          <div>
+            <h3 class="font-extrabold text-base">Masuk TemanKU</h3>
+            <p class="text-xs text-slate-500">Gunakan nomor WA yang terdaftar.</p>
+          </div>
+          <input id="loginWa" type="tel" required placeholder="No WA (08...)"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-600">
+
+          <div class="relative">
+            <input id="loginPwd" type="password" required placeholder="Password"
+              class="w-full border border-slate-300 rounded-xl pl-3.5 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-600">
+            <button type="button" data-toggle-pwd="loginPwd" aria-label="Lihat atau sembunyikan password"
+              class="btn-toggle-pwd absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-red-600">
+              <svg class="icon-eye w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+              </svg>
+              <svg class="icon-eye-off hidden w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+              </svg>
+            </button>
+          </div>
+
+          <button id="btnLogin" type="submit"
+            class="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-extrabold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow">
+            Masuk
+          </button>
+        </form>
+
+        <button type="button" id="btnToggleReset" class="w-full text-xs font-bold text-emerald-700 hover:text-emerald-800 underline pt-1">
+          Lupa / Reset Password
+        </button>
+
+        <form id="formReset" class="hidden border-t border-slate-200 pt-3 space-y-2.5">
+          <p class="text-xs font-bold text-slate-700">Verifikasi Reset Password</p>
+          <input id="resetWa" type="tel" required placeholder="No WA (08...)"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <input id="resetIbu" type="text" required placeholder="Nama lengkap ibu kandung"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <input id="resetTglLahir" type="date" required
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <div class="relative">
+            <input id="resetPwd" type="password" required minlength="6" placeholder="Password baru (min 6 karakter)"
+              class="w-full border border-slate-300 rounded-xl pl-3 pr-10 py-2 text-sm">
+            <button type="button" data-toggle-pwd="resetPwd" aria-label="Lihat atau sembunyikan password baru"
+              class="btn-toggle-pwd absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-amber-600">
+              <svg class="icon-eye w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+              </svg>
+              <svg class="icon-eye-off hidden w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+              </svg>
+            </button>
+          </div>
+          <button id="btnReset" type="submit"
+            class="w-full bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 font-extrabold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+            Reset Kata Sandi
+          </button>
+        </form>
+      </div>
+
+      <form id="formRegister" class="hidden bg-white border border-slate-200 rounded-3xl p-5 space-y-3 shadow-sm">
+        <div>
+          <h3 class="font-extrabold text-base">Buat Akun Member</h3>
+          <p class="text-xs text-slate-500">Gunakan nomor WA aktif format 08...</p>
+        </div>
+        <input id="regNama" type="text" required placeholder="Nama Akun"
+          class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+        <input id="regWa" type="tel" required placeholder="No WA (08...)"
+          class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+        <input id="regIbu" type="text" required placeholder="Nama lengkap ibu kandung"
+          class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+        <label class="block text-xs font-semibold text-slate-500">Tanggal Lahir
+          <input id="regTglLahir" type="date" required
+            class="mt-1 w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900">
+        </label>
+        <div class="relative">
+          <input id="regPwd" type="password" required minlength="6" placeholder="Password (min 6 karakter)"
+            class="w-full border border-slate-300 rounded-xl pl-3.5 pr-10 py-2.5 text-sm">
+          <button type="button" data-toggle-pwd="regPwd" aria-label="Lihat atau sembunyikan password"
+            class="btn-toggle-pwd absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-slate-900">
+            <svg class="icon-eye w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+            <svg class="icon-eye-off hidden w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+            </svg>
+          </button>
+        </div>
+        <div class="space-y-1">
+          <input id="regReferral" type="text" placeholder="Kode Referral Teman (Opsional)"
+            class="w-full border border-dashed border-slate-300 rounded-xl px-3.5 py-2.5 text-sm uppercase">
+          <p class="text-[11px] text-slate-500">Opsional. Jika temanmu belanja min. Rp 20.000, poin pengajak +20.</p>
+        </div>
+        <button id="btnRegister" type="submit"
+          class="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-extrabold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow">
+          Daftar Sekarang
+        </button>
+      </form>
+    </section>
+
+    <section id="dashSection" class="hidden space-y-4">
+      <div class="member-card-bg text-white rounded-3xl p-5 shadow-xl space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <label for="avatarInput" title="Upload atau ganti foto profil"
+              class="relative shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white/15 border-2 border-amber-300/85 overflow-hidden cursor-pointer flex items-center justify-center shadow-md">
+              <img id="avatarImg" src="" alt="Foto Profil" class="hidden w-full h-full object-cover">
+              <span id="avatarPlaceholder" class="text-2xl font-black text-amber-300">EST</span>
+              <span class="absolute inset-x-0 bottom-0 bg-slate-950/70 text-[10px] font-extrabold text-center text-white py-0.5 tracking-wide">
+                FOTO
+              </span>
+            </label>
+            <input id="avatarInput" type="file" accept="image/*" class="hidden">
+
+            <div class="min-w-0">
+              <span id="lblTier" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-emerald-950 text-[10px] font-black uppercase tracking-wider">
+                Member
+              </span>
+              <h2 id="lblAkun" class="text-lg font-black mt-1.5 truncate">-</h2>
+              <p id="lblWa" class="text-xs text-emerald-100 font-mono truncate">-</p>
+            </div>
+          </div>
+
+          <div class="text-right shrink-0">
+            <p class="text-[10px] uppercase tracking-wider text-emerald-100">Saldo Poin</p>
+            <p id="lblPoin" class="text-3xl font-black text-amber-300 leading-none mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2.5 items-center">
+          <div class="col-span-7 bg-white/15 backdrop-blur-sm rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <p class="text-[10px] text-emerald-100 leading-none">Kode Referral</p>
+              <p id="lblRefCode" class="font-mono font-black text-amber-300 text-sm truncate mt-0.5">-</p>
+            </div>
+            <button type="button" onclick="copyMyReferral(this)"
+              class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-emerald-950 text-[11px] font-black transition">
+              Salin
+            </button>
+          </div>
+          <div class="col-span-5 bg-white/15 backdrop-blur-sm rounded-2xl px-3 py-2.5 flex items-center justify-between gap-1 text-xs">
+            <span class="text-emerald-50 truncate">Transaksi</span>
+            <span id="lblCount" class="font-black text-amber-300 text-xs shrink-0">0 Nota</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="tabPanelHome" class="space-y-4">
+        <div class="bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-sm">Voucher Aktif Siap Pakai</h3>
+            <button type="button" onclick="switchDashTab('vouchers')" class="text-xs font-bold text-red-600">Lihat Semua</button>
+          </div>
+          <div id="homeActiveKlaim" class="space-y-2.5 text-sm"></div>
+        </div>
+      </div>
+
+      <div id="tabPanelVouchers" class="hidden space-y-4">
+        <div class="bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
+          <h3 class="font-extrabold text-sm">Voucher Tersedia</h3>
+          <div id="voucherList" class="space-y-3"></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
+          <div>
+            <h3 class="font-extrabold text-sm">Voucher Diklaim</h3>
+            <p class="text-xs text-slate-500">Sebutkan kode ACTIVE ke kasir; saat nota disimpan, status otomatis menjadi USED.</p>
+          </div>
+          <div id="klaimList" class="space-y-2.5 text-sm"></div>
+        </div>
+      </div>
+
+      <div id="tabPanelHistory" class="hidden">
+        <div class="bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="font-extrabold text-sm">Riwayat Transaksi &amp; Referral</h3>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
+              <button type="button" data-hist-filter="all" class="hist-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-black bg-white text-slate-900 shadow-sm">Semua</button>
+              <button type="button" data-hist-filter="transaksi" class="hist-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600">Transaksi</button>
+              <button type="button" data-hist-filter="referral" class="hist-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600">Referral</button>
+            </div>
+          </div>
+          <div id="trxList" class="space-y-2.5 text-sm"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="voucherDetailModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div class="min-w-0">
+          <span id="vdBadge" class="inline-block text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">
+            Voucher
+          </span>
+          <h3 id="vdTitle" class="font-extrabold text-base text-slate-900 mt-1">-</h3>
+        </div>
+        <button type="button" onclick="closeVoucherDetailModal()" aria-label="Tutup detail voucher"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <div id="vdCodeBox" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div>
+          <p class="text-[10px] font-black uppercase text-emerald-700">Kode Kasir</p>
+          <p id="vdCodeText" class="font-mono font-black text-sm text-slate-900">-</p>
+        </div>
+        <button type="button" id="btnVdCopyCode"
+          class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+          Salin Kode
+        </button>
+      </div>
+
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-black uppercase tracking-wider text-slate-500">Syarat &amp; Ketentuan</p>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2 text-xs">
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Diskon / Manfaat</span><span id="vdBenefit" class="font-extrabold text-emerald-700 text-right">-</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Minimal Belanja</span><span id="vdMinSpend" class="font-bold text-slate-800 text-right">-</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Maksimal Belanja</span><span id="vdMaxSpend" class="font-bold text-slate-800 text-right">-</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Syarat Poin</span><span id="vdPoinReq" class="font-bold text-slate-800 text-right">-</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Item Khusus</span><span id="vdItemReq" class="font-bold text-slate-800 text-right">-</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Masa Berlaku</span><span id="vdValidity" class="font-bold text-slate-800 text-right">-</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Kuota Klaim</span><span id="vdQuota" class="font-bold text-slate-800 text-right">-</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Status</span><span id="vdStatus" class="font-bold text-slate-800 text-right">-</span></div>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="button" id="btnVdClaim"
+          class="hidden flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black transition">
+          Klaim Voucher
+        </button>
+        <button type="button" onclick="closeVoucherDetailModal()"
+          class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black transition">
+          Tutup
+        </button>
+      </div>
     </div>
   </div>
-  <iframe id="memberFrame" allow="geolocation; clipboard-read; clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+  <nav id="dashBottomNav" class="hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg">
+    <div class="max-w-xl mx-auto grid grid-cols-3 text-center">
+      <button type="button" id="navHome" onclick="switchDashTab('home')" class="py-3 text-xs font-black text-red-600">
+        Kartu
+      </button>
+      <button type="button" id="navVouchers" onclick="switchDashTab('vouchers')" class="py-3 text-xs font-bold text-slate-500">
+        Voucher
+      </button>
+      <button type="button" id="navHistory" onclick="switchDashTab('history')" class="py-3 text-xs font-bold text-slate-500">
+        Riwayat
+      </button>
+    </div>
+  </nav>
+
+  <div id="resetSuccessModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white border border-emerald-200 rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-12 h-12 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-extrabold">✓</div>
+      <div class="space-y-1">
+        <h3 class="font-extrabold text-lg text-slate-900">Password berhasil diperbarui</h3>
+        <p class="text-xs text-slate-600">Silakan masuk menggunakan password baru Anda.</p>
+      </div>
+      <button type="button" id="btnBackToLogin"
+        class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm transition">
+        Kembali Login
+      </button>
+    </div>
+  </div>
+
   <script>
-    const EXEC_URL = 'https://script.google.com/macros/s/AKfycbyQ5mBTekfLOAEFNTZSpisNDM5Fit31HwuCPQd1TypSFQnRv5HlhPj8_Rzz8DAIOV02EA/exec';
-    const url = new URL(EXEC_URL);
-    url.searchParams.set('page', 'portal');
-    document.getElementById('memberFrame').src = url.toString();
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzq22esMmvPcxNF6bAQfXvl6Bscp3E6OqYgwM1oARHYDMRB6tayg_aylfIroumAmHeMQA/exec';
+    async function callApi(action, ...args) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, args })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    }
+
+    const SESSION_KEY = 'est_member_session';
+    const AVATAR_PREFIX = 'est_member_avatar_';
+    let session = null;
+    let pendingLoginWa = '';
+    let currentReferralCode = '';
+    let latestDashboardData = null;
+    let currentHistoryFilter = 'all';
+    let toastTimer = null;
+
+    function normalizeWa08(v) {
+      let d = String(v || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.startsWith('62')) d = '0' + d.slice(2);
+      else if (d.startsWith('8')) d = '0' + d;
+      return d;
+    }
+    function buildReferralCode(wa) {
+      const clean = normalizeWa08(wa);
+      return clean ? 'REF-' + clean : '';
+    }
+    function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, isErr) {
+      const t = document.getElementById('toastBox');
+      if (!t) return;
+      t.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-[60] max-w-sm w-[92%] rounded-2xl px-4 py-3 text-xs font-extrabold shadow-2xl pointer-events-none ' + (isErr
+        ? 'bg-rose-600 text-white'
+        : 'bg-emerald-800 text-white');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function notify(msg, isErr) {
+      const b = document.getElementById('noticeBox');
+      b.className = 'rounded-2xl px-4 py-3 text-xs font-bold shadow-sm ' + (isErr
+        ? 'bg-rose-50 text-rose-800 border border-rose-200'
+        : 'bg-emerald-50 text-emerald-800 border border-emerald-200');
+      b.textContent = msg;
+      b.classList.remove('hidden');
+      showToast(msg, isErr);
+    }
+
+    async function copyToClipboardSafe(text) {
+      const val = String(text || '');
+      if (!val) return false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(val);
+          return true;
+        }
+      } catch (e) {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function flashCopiedBtn(btnEl, copiedText) {
+      if (!btnEl) return;
+      const prev = btnEl.dataset.origCopyText || btnEl.textContent;
+      btnEl.dataset.origCopyText = prev;
+      btnEl.textContent = copiedText || 'Tersalin ✓';
+      clearTimeout(btnEl._copyTimer);
+      btnEl._copyTimer = setTimeout(() => { btnEl.textContent = prev; }, 1600);
+    }
+
+    function findCatalogVoucherForClaim(k, vouchers) {
+      if (!k || !Array.isArray(vouchers)) return null;
+      if (k.voucherId != null && k.voucherId !== '') {
+        const byId = vouchers.find(item => Number(item.id) === Number(k.voucherId));
+        if (byId) return byId;
+      }
+      const nama = String(k.namaVoucher || '').trim().toLowerCase();
+      if (nama) {
+        return vouchers.find(item => String(item.namaVoucher || '').trim().toLowerCase() === nama) || null;
+      }
+      return null;
+    }
+
+    function resolveClaimMinBelanja(k, vouchers) {
+      const v = findCatalogVoucherForClaim(k, vouchers);
+      const claimMin = Number(k && k.minBelanja);
+      if (claimMin > 0) return claimMin;
+      const catMin = Number(v && v.minBelanja);
+      if (catMin > 0) return catMin;
+      return 0;
+    }
+
+    function parseSortTime(tanggal, jam) {
+      const t = String(tanggal || '').trim();
+      const j = String(jam || '00:00:00').trim();
+      const iso = Date.parse(`${t} ${j}`);
+      if (!Number.isNaN(iso)) return iso;
+      const m = t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (m) {
+        const parsed = Date.parse(`${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')} ${j}`);
+        if (!Number.isNaN(parsed)) return parsed;
+      }
+      return 0;
+    }
+
+    function extractReferralArray(data) {
+      if (!data || typeof data !== 'object') return [];
+      const candidates = [data.referralHistory, data.riwayatReferral, data.referralLogs, data.bonusReferral, data.referralList, data.riwayatPoinReferral];
+      for (const arr of candidates) { if (Array.isArray(arr) && arr.length) return arr; }
+      for (const arr of candidates) { if (Array.isArray(arr)) return arr; }
+      return [];
+    }
+
+    function buildCombinedHistory(data) {
+      const transaksi = Array.isArray(data && data.transaksi) ? data.transaksi : [];
+      const referrals = extractReferralArray(data);
+      const items = [];
+
+      transaksi.forEach((t, idx) => {
+        const waktu = `${t.tanggal || ''} ${t.jam || ''}`.trim();
+        items.push({
+          kind: 'transaksi', sortKey: parseSortTime(t.tanggal, t.jam), order: idx,
+          title: t.noNota || 'Nota Transaksi', badgeRight: rp(t.total),
+          meta: [waktu, t.metodePesanan, t.metodeBayar].filter(Boolean).join(' • '),
+          desc: t.rincian || ''
+        });
+      });
+
+      referrals.forEach((r, idx) => {
+        const tanggal = r.tanggal || r.tgl || '', jam = r.jam || '', waktu = `${tanggal} ${jam}`.trim();
+        const poin = Number(r.poin ?? r.poinBonus ?? r.bonusPoin ?? r.jumlahPoin ?? 0);
+        const saldo = Number(r.saldo ?? r.nominal ?? r.bonusRp ?? 0);
+        const refCode = r.kodeReferral || r.kode || '';
+        const memberName = r.namaMember || r.namaTeman || r.fromNama || r.waTeman || '';
+        const parts = [];
+        if (poin !== 0) parts.push((poin > 0 ? '+' : '') + poin + ' Poin');
+        if (saldo !== 0) parts.push((saldo > 0 ? '+' : '') + rp(saldo));
+        items.push({
+          kind: 'referral', sortKey: parseSortTime(tanggal, jam), order: transaksi.length + idx,
+          title: memberName ? `Referral dari ${memberName}` : (refCode ? `Bonus Referral (${refCode})` : 'Bonus Referral'),
+          badgeRight: parts.length ? parts.join(' • ') : 'Bonus Referral',
+          meta: [waktu, refCode].filter(Boolean).join(' • '),
+          desc: r.keterangan || r.catatan || r.status || 'Penambahan saldo/poin dari referral'
+        });
+      });
+
+      items.sort((a, b) => (b.sortKey !== a.sortKey ? b.sortKey - a.sortKey : a.order - b.order));
+      return items;
+    }
+
+    function renderHistoryList() {
+      const histBox = document.getElementById('trxList');
+      if (!histBox) return;
+      const allItems = buildCombinedHistory(latestDashboardData || {});
+      const filtered = currentHistoryFilter === 'all' ? allItems : allItems.filter(item => item.kind === currentHistoryFilter);
+
+      if (!filtered.length) {
+        const emptyText = currentHistoryFilter === 'referral'
+          ? 'Belum ada riwayat penambahan saldo/poin dari referral.'
+          : (currentHistoryFilter === 'transaksi' ? 'Belum ada transaksi tercatat untuk nomor ini.' : 'Belum ada riwayat transaksi maupun referral.');
+        histBox.innerHTML = `<p class="text-xs text-slate-400">${emptyText}</p>`;
+        return;
+      }
+
+      histBox.innerHTML = filtered.map(item => {
+        const isRef = item.kind === 'referral';
+        return `
+          <div class="border ${isRef ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-white'} rounded-2xl p-3.5 space-y-1">
+            <div class="flex items-start justify-between gap-2 font-bold">
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${isRef ? 'bg-amber-200 text-amber-950' : 'bg-slate-100 text-slate-700'}">
+                  ${isRef ? 'REFERRAL' : 'TRANSAKSI'}
+                </span>
+                <span class="truncate">${escapeHtml(item.title)}</span>
+              </div>
+              <span class="shrink-0 ${isRef ? 'text-amber-700' : 'text-emerald-700'}">${escapeHtml(item.badgeRight)}</span>
+            </div>
+            ${item.meta ? `<p class="text-xs text-slate-500">${escapeHtml(item.meta)}</p>` : ''}
+            ${item.desc ? `<p class="text-xs text-slate-700">${escapeHtml(item.desc)}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.querySelectorAll('.hist-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentHistoryFilter = btn.getAttribute('data-hist-filter') || 'all';
+        document.querySelectorAll('.hist-filter-btn').forEach(b => {
+          const active = b.getAttribute('data-hist-filter') === currentHistoryFilter;
+          b.className = 'hist-filter-btn px-2.5 py-1 rounded-lg text-[11px] ' + (active ? 'font-black bg-white text-slate-900 shadow-sm' : 'font-bold text-slate-600');
+        });
+        renderHistoryList();
+      });
+    });
+
+    function renderAvatar(wa, namaAkun) {
+      const img = document.getElementById('avatarImg'), ph = document.getElementById('avatarPlaceholder');
+      if (!img || !ph) return;
+      let saved = '';
+      try { saved = localStorage.getItem(AVATAR_PREFIX + normalizeWa08(wa)) || ''; } catch (e) {}
+      if (saved) { img.src = saved; img.classList.remove('hidden'); ph.classList.add('hidden'); }
+      else { img.removeAttribute('src'); img.classList.add('hidden'); ph.textContent = String(namaAkun || 'EST').trim().slice(0, 2).toUpperCase() || 'EST'; ph.classList.remove('hidden'); }
+    }
+
+    function compressImageToDataUrl(file, maxSize, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const image = new Image();
+          image.onload = () => {
+            const ratio = Math.min(maxSize / image.width, maxSize / image.height, 1);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.width * ratio));
+            canvas.height = Math.max(1, Math.round(image.height * ratio));
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          image.onerror = reject; image.src = reader.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('avatarInput').addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !session || !session.wa) return;
+      if (!file.type.startsWith('image/')) { notify('Pilih file gambar (JPG/PNG/WEBP).', true); return; }
+      try {
+        const dataUrl = await compressImageToDataUrl(file, 360, 0.84);
+        localStorage.setItem(AVATAR_PREFIX + normalizeWa08(session.wa), dataUrl);
+        renderAvatar(session.wa, session.namaAkun);
+        notify('Foto profil berhasil diperbarui.', false);
+      } catch (err) { notify('Gagal memproses foto profil.', true); }
+      finally { e.target.value = ''; }
+    });
+
+    window.copyMyReferral = async function(btnEl) {
+      if (!currentReferralCode) return;
+      const ok = await copyToClipboardSafe(currentReferralCode);
+      flashCopiedBtn(btnEl, 'Tersalin ✓');
+      notify(ok ? 'Kode referral ' + currentReferralCode + ' berhasil disalin.' : 'Kode referral: ' + currentReferralCode, false);
+    };
+
+    function setBtnLoading(btn, isLoading, loadingText) {
+      if (!btn) return;
+      if (isLoading) {
+        if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span><span>${loadingText || 'Memproses...'}</span>`;
+      } else {
+        btn.disabled = false;
+        if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+      }
+    }
+
+    function setPasswordVisibility(inputId, show) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      input.type = show ? 'text' : 'password';
+      const btn = document.querySelector(`[data-toggle-pwd="${inputId}"]`);
+      if (!btn) return;
+      btn.querySelector('.icon-eye').classList.toggle('hidden', show);
+      btn.querySelector('.icon-eye-off').classList.toggle('hidden', !show);
+    }
+
+    document.querySelectorAll('.btn-toggle-pwd').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.getAttribute('data-toggle-pwd'));
+        if (input) setPasswordVisibility(input.id, input.type === 'password');
+      });
+    });
+
+    function switchAuthTab(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('panelLogin').classList.toggle('hidden', !isLogin);
+      document.getElementById('formRegister').classList.toggle('hidden', isLogin);
+      document.getElementById('tabLogin').className = isLogin ? 'py-2.5 rounded-xl text-xs font-black bg-red-600 text-white transition' : 'py-2.5 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-50 transition';
+      document.getElementById('tabRegister').className = !isLogin ? 'py-2.5 rounded-xl text-xs font-black bg-red-600 text-white transition' : 'py-2.5 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-50 transition';
+    }
+
+    document.getElementById('tabLogin').onclick = () => switchAuthTab('login');
+    document.getElementById('tabRegister').onclick = () => switchAuthTab('register');
+
+    function switchDashTab(tab) {
+      document.getElementById('tabPanelHome').classList.toggle('hidden', tab !== 'home');
+      document.getElementById('tabPanelVouchers').classList.toggle('hidden', tab !== 'vouchers');
+      document.getElementById('tabPanelHistory').classList.toggle('hidden', tab !== 'history');
+      const map = { home: 'navHome', vouchers: 'navVouchers', history: 'navHistory' };
+      Object.entries(map).forEach(([key, id]) => {
+        document.getElementById(id).className = key === tab ? 'py-3 text-xs font-black text-red-600 border-t-2 border-red-600' : 'py-3 text-xs font-bold text-slate-500';
+      });
+    }
+
+    function renderBarcodeSvg(code) {
+      const str = String(code || 'EST');
+      let bars = '';
+      for (let i = 0; i < 28; i++) {
+        const ch = str.charCodeAt(i % str.length) + i;
+        bars += `<rect x="${i * 4}" y="0" width="${(ch % 3) + 1}" height="34" fill="#0f172a"/>`;
+      }
+      return `<svg viewBox="0 0 112 34" class="w-24 h-7" aria-hidden="true">${bars}</svg>`;
+    }
+
+    window.copyClaimCode = async function(code, btnEl) {
+      if (!code) return;
+      const ok = await copyToClipboardSafe(code);
+      flashCopiedBtn(btnEl, 'Tersalin ✓');
+      notify(ok ? 'Kode ' + code + ' berhasil disalin. Tunjukkan ke kasir.' : 'Kode klaim: ' + code, false);
+    };
+
+    function formatBenefit(obj) {
+      const parts = [];
+      if (Number(obj.diskonRp) > 0) parts.push(rp(obj.diskonRp));
+      if (Number(obj.diskonPersen) > 0) parts.push(Number(obj.diskonPersen) + '%');
+      return parts.length ? 'Hemat ' + parts.join(' + ') : 'Voucher Promo';
+    }
+
+    window.openVoucherDetail = function(kind, identifier) {
+      const vouchers = (latestDashboardData && latestDashboardData.vouchers) || [];
+      const klaimList = (latestDashboardData && latestDashboardData.klaimList) || [];
+      let v = null, k = null;
+      if (kind === 'claim') {
+        k = klaimList.find(item => String(item.kode) === String(identifier)) || null;
+        if (k) v = findCatalogVoucherForClaim(k, vouchers);
+      } else {
+        v = vouchers.find(item => Number(item.id) === Number(identifier)) || null;
+      }
+      const src = Object.assign({}, v || {}, k || {}, { minBelanja: k ? resolveClaimMinBelanja(k, vouchers) : Number(v && v.minBelanja || 0) });
+      const code = k ? String(k.kode || '').trim() : '';
+
+      document.getElementById('vdBadge').textContent = k ? ('Klaim ' + (k.status || 'ACTIVE')) : 'Syarat & Ketentuan';
+      document.getElementById('vdTitle').textContent = src.namaVoucher || (src.namaBarang ? 'Diskon ' + src.namaBarang : 'Voucher Belanja');
+      const codeBox = document.getElementById('vdCodeBox'), btnCopy = document.getElementById('btnVdCopyCode');
+      btnCopy.textContent = 'Salin Kode';
+      if (code) { document.getElementById('vdCodeText').textContent = code; codeBox.classList.remove('hidden'); }
+      else codeBox.classList.add('hidden');
+
+      document.getElementById('vdBenefit').textContent = formatBenefit(src);
+      document.getElementById('vdMinSpend').textContent = Number(src.minBelanja) > 0 ? rp(src.minBelanja) : 'Tanpa minimal belanja';
+      document.getElementById('vdMaxSpend').textContent = Number(src.maxBelanja) > 0 ? rp(src.maxBelanja) : 'Tidak dibatasi';
+      const minP = Number(src.minPoin) || 0, maxP = Number(src.maxPoin) || 0;
+      document.getElementById('vdPoinReq').textContent = (minP || maxP) ? `Min ${minP} poin${maxP ? ' • Max ' + maxP + ' poin' : ''}` : 'Tanpa syarat poin';
+      document.getElementById('vdItemReq').textContent = src.namaBarang ? src.namaBarang : 'Semua menu';
+      document.getElementById('vdValidity').textContent = (src.berlakuDari || src.berlakuSampai) ? `${src.berlakuDari || 'Awal'} s/d ${src.berlakuSampai || 'Tanpa batas'}` : 'Selama persediaan ada';
+      document.getElementById('vdQuota').textContent = v ? (Number(v.maxUses || 0) > 0 ? `${Number(v.terpakai || 0)}/${Number(v.maxUses)}x per member` : 'Tidak dibatasi') : '1x pakai per kode klaim';
+      document.getElementById('vdStatus').textContent = k ? ((k.status || 'ACTIVE') + ((k.dipakaiPadaNota || k.nota) ? ` (${k.dipakaiPadaNota || k.nota})` : '')) : (v ? (v.sudahKlaimAktif ? 'Sudah Diklaim (Aktif)' : (v.habisKuota ? 'Kuota Habis' : (v.bisaKlaim ? 'Tersedia untuk diklaim' : 'Belum memenuhi syarat'))) : '-');
+
+      const btnClaim = document.getElementById('btnVdClaim');
+      if (!k && v && v.bisaKlaim) {
+        btnClaim.classList.remove('hidden');
+        btnClaim.onclick = () => {
+          closeVoucherDetailModal();
+          window.claimVoucher(Number(v.id), document.querySelector(`[data-claim-id="${Number(v.id)}"]`) || null);
+        };
+      } else { btnClaim.classList.add('hidden'); btnClaim.onclick = null; }
+
+      btnCopy.onclick = () => window.copyClaimCode(code, btnCopy);
+      document.getElementById('voucherDetailModal').classList.remove('hidden');
+    };
+
+    window.closeVoucherDetailModal = () => document.getElementById('voucherDetailModal').classList.add('hidden');
+    document.getElementById('voucherDetailModal').addEventListener('click', e => { if (e.target.id === 'voucherDetailModal') window.closeVoucherDetailModal(); });
+
+    function showDashboardView() {
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('dashSection').classList.remove('hidden');
+      document.getElementById('dashBottomNav').classList.remove('hidden');
+      document.getElementById('btnLogout').classList.remove('hidden');
+      document.getElementById('btnRefresh').classList.remove('hidden');
+      switchDashTab('home');
+    }
+
+    function showAuthView() {
+      document.getElementById('dashSection').classList.add('hidden');
+      document.getElementById('dashBottomNav').classList.add('hidden');
+      document.getElementById('authSection').classList.remove('hidden');
+      document.getElementById('btnLogout').classList.add('hidden');
+      document.getElementById('btnRefresh').classList.add('hidden');
+    }
+
+    function renderDashboard(data) {
+      latestDashboardData = data || null;
+      showDashboardView();
+      const akun = data.akun || {}, poin = Number(data.poin || 0);
+      currentReferralCode = String(data.referralCode || buildReferralCode(akun.wa) || '').trim();
+      document.getElementById('lblTier').textContent = poin >= 500 ? 'Sultan Tier' : (poin >= 150 ? 'Gold Member' : 'Silver Member');
+      document.getElementById('lblAkun').textContent = akun.namaAkun || '-';
+      document.getElementById('lblWa').textContent = akun.wa || '-';
+      document.getElementById('lblRefCode').textContent = currentReferralCode || '-';
+      document.getElementById('lblPoin').textContent = poin;
+      document.getElementById('lblCount').textContent = Number(data.totalTransaksi || 0) + ' Nota';
+      renderAvatar(akun.wa, akun.namaAkun);
+
+      const vouchers = Array.isArray(data.vouchers) ? data.vouchers : [];
+      const klaimList = Array.isArray(data.klaimList) ? data.klaimList : [];
+      const activeClaims = klaimList.filter(k => k.status === 'ACTIVE');
+
+      document.getElementById('homeActiveKlaim').innerHTML = activeClaims.length ? activeClaims.map(k => `
+        <div class="border border-emerald-200 bg-emerald-50/50 rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[10px] font-black uppercase text-emerald-700">Kode Kasir</p>
+            <p class="font-mono font-black text-base text-slate-900">${escapeHtml(k.kode)}</p>
+            <p class="text-xs text-slate-600 truncate">${escapeHtml(k.namaVoucher)}</p>
+            <p class="text-[10px] text-slate-500">Min belanja ${rp(resolveClaimMinBelanja(k, vouchers))}</p>
+          </div>
+          <div class="flex flex-col items-end gap-1.5 shrink-0">
+            ${renderBarcodeSvg(k.kode)}
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="openVoucherDetail('claim', '${escapeHtml(k.kode)}')" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold">Detail</button>
+              <button type="button" onclick="copyClaimCode('${escapeHtml(k.kode)}', this)" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-bold transition">Salin Kode</button>
+            </div>
+          </div>
+        </div>
+      `).join('') : '<p class="text-xs text-slate-400">Belum ada voucher aktif. Buka tab Voucher untuk menukar poin.</p>';
+
+      document.getElementById('voucherList').innerHTML = vouchers.length ? vouchers.map(v => {
+        const kuotaText = Number(v.maxUses || 0) > 0 ? ` • Kuota ${Number(v.terpakai || 0)}/${Number(v.maxUses)}x` : '';
+        const btnLabel = v.sudahKlaimAktif ? 'Sudah Diklaim (Aktif)' : (v.habisKuota ? 'Kuota Habis' : (v.bisaKlaim ? 'Klaim Voucher' : (v.poinOk === false ? 'Poin Tidak Sesuai Syarat' : 'Poin Belum Cukup')));
+        return `
+          <div class="grid grid-cols-12 border border-slate-200 rounded-2xl overflow-hidden bg-slate-50/60">
+            <div class="col-span-8 p-3.5 space-y-1">
+              <span class="inline-block text-[10px] font-black uppercase px-2 py-0.5 rounded bg-red-100 text-red-700">${v.diskonPersen ? escapeHtml(v.diskonPersen) + '% OFF' : escapeHtml(rp(v.diskonRp))}</span>
+              <p class="font-extrabold text-sm">${escapeHtml(v.namaVoucher)}</p>
+              <p class="text-[11px] text-slate-500">Min belanja ${rp(v.minBelanja)} • Min poin ${Number(v.minPoin || 0)}${escapeHtml(kuotaText)}</p>
+            </div>
+            <div class="col-span-4 coupon-cut p-2.5 flex flex-col items-center justify-center gap-1.5 bg-white">
+              <button type="button" data-claim-id="${escapeHtml(v.id)}" onclick="claimVoucher(${Number(v.id)}, this)" ${v.bisaKlaim ? '' : 'disabled'}
+                class="w-full py-2 px-2 rounded-xl text-[11px] font-black transition flex items-center justify-center gap-1 ${v.bisaKlaim ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">${escapeHtml(btnLabel)}</button>
+              <button type="button" onclick="openVoucherDetail('catalog', ${Number(v.id)})" class="w-full py-1 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition">S&amp;K / Detail</button>
+            </div>
+          </div>
+        `;
+      }).join('') : '<p class="text-xs text-slate-400">Belum ada voucher aktif.</p>';
+
+      document.getElementById('klaimList').innerHTML = klaimList.length ? klaimList.map(k => {
+        const notaRef = k.dipakaiPadaNota || k.nota || '';
+        return `
+          <div class="flex items-center justify-between gap-2 border border-slate-200 rounded-2xl px-3.5 py-2.5">
+            <div class="min-w-0">
+              <p class="truncate"><span class="font-mono font-extrabold">${escapeHtml(k.kode)}</span> — ${escapeHtml(k.namaVoucher)}</p>
+              <p class="text-[11px] text-slate-500">Min belanja ${rp(resolveClaimMinBelanja(k, vouchers))}${notaRef ? ' • Nota: ' + escapeHtml(notaRef) : ''}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openVoucherDetail('claim', '${escapeHtml(k.kode)}')" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">Detail</button>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${k.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${escapeHtml(k.status)}</span>
+            </div>
+          </div>
+        `;
+      }).join('') : '<p class="text-xs text-slate-400">Belum ada voucher yang diklaim.</p>';
+
+      renderHistoryList();
+    }
+
+    async function refreshDashboard(btnEl, initialSessionData) {
+      if (!session) { showAuthView(); return; }
+      setBtnLoading(btnEl, true, 'Memuat...');
+      try {
+        const res = await callApi('getMemberDashboard', session);
+        setBtnLoading(btnEl, false);
+        if (!res || res.status !== 'success') {
+          if (res && /sesi/i.test(res.message || '')) { session = null; sessionStorage.removeItem(SESSION_KEY); showAuthView(); }
+          else if (initialSessionData) renderDashboard({ akun: initialSessionData, poin: 0, totalTransaksi: 0, vouchers: [], klaimList: [], transaksi: [] });
+          notify((res && res.message) || 'Gagal memuat dashboard member.', true);
+          return;
+        }
+        renderDashboard(res);
+      } catch (err) {
+        setBtnLoading(btnEl, false);
+        if (initialSessionData) renderDashboard({ akun: initialSessionData, poin: 0, totalTransaksi: 0, vouchers: [], klaimList: [], transaksi: [] });
+        notify('Gangguan server saat memuat dashboard: ' + (err.message || err), true);
+      }
+    }
+
+    window.claimVoucher = async function(voucherId, btnEl) {
+      if (!session) return;
+      setBtnLoading(btnEl, true, 'Mengklaim...');
+      try {
+        const res = await callApi('claimMemberVoucher', session, voucherId);
+        setBtnLoading(btnEl, false);
+        if (!res || res.status !== 'success') { notify((res && res.message) || 'Gagal klaim voucher.', true); return; }
+        notify(`Voucher diklaim! Kode: ${res.kode} (Sisa poin: ${res.sisaPoin})`, false);
+        refreshDashboard();
+      } catch (err) {
+        setBtnLoading(btnEl, false);
+        notify('Gagal klaim voucher: ' + (err.message || err), true);
+      }
+    };
+
+    document.getElementById('btnToggleReset').onclick = () => {
+      document.getElementById('formReset').classList.toggle('hidden');
+      document.getElementById('resetWa').value = normalizeWa08(document.getElementById('loginWa').value);
+    };
+    document.getElementById('btnRefresh').onclick = function() { refreshDashboard(this); };
+
+    document.getElementById('formLogin').onsubmit = async e => {
+      e.preventDefault();
+      const btn = document.getElementById('btnLogin');
+      setBtnLoading(btn, true, 'Masuk...');
+      try {
+        const res = await callApi('loginMemberAccount', { wa: normalizeWa08(document.getElementById('loginWa').value), password: document.getElementById('loginPwd').value });
+        setBtnLoading(btn, false);
+        if (!res || res.status !== 'success') { notify((res && res.message) || 'Login gagal.', true); return; }
+        session = res.session;
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        notify('Login berhasil, memuat dashboard...', false);
+        refreshDashboard(btn, session);
+      } catch (err) {
+        setBtnLoading(btn, false);
+        notify('Gagal login: ' + (err.message || err), true);
+      }
+    };
+
+    document.getElementById('formReset').onsubmit = async e => {
+      e.preventDefault();
+      const btn = document.getElementById('btnReset');
+      const payload = { wa: normalizeWa08(document.getElementById('resetWa').value), namaIbu: document.getElementById('resetIbu').value.trim(), tglLahir: document.getElementById('resetTglLahir').value, passwordBaru: document.getElementById('resetPwd').value };
+      setBtnLoading(btn, true, 'Mereset...');
+      try {
+        const res = await callApi('resetMemberPassword', payload);
+        setBtnLoading(btn, false);
+        if (!res || res.status !== 'success') { notify((res && res.message) || 'Verifikasi gagal.', true); return; }
+        pendingLoginWa = res.wa || payload.wa;
+        e.target.reset(); setPasswordVisibility('resetPwd', false);
+        document.getElementById('resetSuccessModal').classList.remove('hidden');
+      } catch (err) {
+        setBtnLoading(btn, false);
+        notify('Gagal reset password: ' + (err.message || err), true);
+      }
+    };
+
+    document.getElementById('btnBackToLogin').onclick = () => {
+      document.getElementById('resetSuccessModal').classList.add('hidden');
+      document.getElementById('formReset').classList.add('hidden');
+      switchAuthTab('login');
+      const loginWaEl = document.getElementById('loginWa'), loginPwdEl = document.getElementById('loginPwd');
+      if (pendingLoginWa) loginWaEl.value = pendingLoginWa;
+      setPasswordVisibility('loginPwd', false);
+      loginWaEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      loginPwdEl.value = ''; loginPwdEl.focus();
+    };
+
+    document.getElementById('formRegister').onsubmit = async e => {
+      e.preventDefault();
+      const btn = document.getElementById('btnRegister');
+      const payload = {
+        namaAkun: document.getElementById('regNama').value.trim(),
+        wa: normalizeWa08(document.getElementById('regWa').value),
+        namaIbu: document.getElementById('regIbu').value.trim(),
+        tglLahir: document.getElementById('regTglLahir').value,
+        password: document.getElementById('regPwd').value,
+        referralCode: document.getElementById('regReferral').value.trim().toUpperCase()
+      };
+      setBtnLoading(btn, true, 'Mendaftar...');
+      try {
+        const res = await callApi('registerMemberAccount', payload);
+        setBtnLoading(btn, false);
+        if (!res || res.status !== 'success') { notify((res && res.message) || 'Daftar gagal.', true); return; }
+        notify(res.message, false);
+        switchAuthTab('login');
+        document.getElementById('loginWa').value = res.wa || payload.wa;
+        e.target.reset(); setPasswordVisibility('regPwd', false);
+        document.getElementById('loginPwd').focus();
+      } catch (err) {
+        setBtnLoading(btn, false);
+        notify('Gagal mendaftar: ' + (err.message || err), true);
+      }
+    };
+
+    document.getElementById('btnLogout').onclick = function() {
+      session = null; sessionStorage.removeItem(SESSION_KEY); showAuthView();
+      notify('Anda telah keluar dari portal member.', false);
+    };
+
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (raw) { session = JSON.parse(raw); if (session) refreshDashboard(null, session); }
+    } catch (e) {}
   </script>
 </body>
 </html>
