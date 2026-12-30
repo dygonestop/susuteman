@@ -204,15 +204,48 @@
         .tab { padding: 8px 15px; border-radius: 10px; background: #fff; font-size: 12px; font-weight: 700; border: 1px solid #F0F0F0; white-space: nowrap; cursor: pointer; }
         .tab.active { background: var(--primary); color: #fff; }
         .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .menu-item { background: #fff; border-radius: 16px; padding: 10px; border: 1px solid #F0F0F0; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
-        .menu-badge { position: absolute; top: 6px; left: 6px; z-index: 5; background: #555; color: #fff; padding: 3px 8px; font-size: 10px; font-weight: 900; border-radius: 5px; }
+        .menu-item { background: #fff; border-radius: 16px; padding: 10px; border: 1.5px solid #F0F0F0; display: flex; flex-direction: column; justify-content: space-between; position: relative; transition: transform .15s, box-shadow .15s; }
+        .menu-badge { position: absolute; top: 8px; left: 8px; z-index: 5; background: #555; color: #fff; padding: 3px 8px; font-size: 10px; font-weight: 900; border-radius: 6px; letter-spacing: 0.3px; }
         .menu-img { width: 100%; height: 110px; object-fit: cover; border-radius: 12px; margin-bottom: 8px; }
         .menu-info h4 { margin: 0 0 4px; font-size: 12px; font-weight: 800; }
-        .menu-info .price { font-size: 13px; font-weight: 900; color: var(--primary); margin-bottom: 6px; }
+        .menu-info .price { font-size: 13px; font-weight: 900; color: var(--primary); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .price-old { font-size: 11px; font-weight: 700; color: #9CA3AF; text-decoration: line-through; }
+        .price-final { font-size: 13px; font-weight: 900; color: var(--danger); }
         .info-btn { background: transparent; color: var(--primary); border: 1px solid var(--primary); border-radius: 8px; padding: 2px 8px; font-size: 10px; font-weight: 700; cursor: pointer; }
         .qty-box { display: flex; align-items: center; justify-content: space-between; background: #F8F9FA; border-radius: 8px; padding: 4px; margin-top: 8px; }
         .qty-btn { width: 28px; height: 28px; border-radius: 7px; border: none; background: var(--primary); color: #fff; font-weight: 900; cursor: pointer; }
-        .qty-btn:disabled { background: #EEE; color: #CCC; }
+        .qty-btn:disabled { background: #E5E7EB; color: #9CA3AF; cursor: not-allowed; }
+
+        /* Badge & Card Themes */
+        @keyframes pulseYellow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); }
+            50% { transform: scale(1.1); box-shadow: 0 0 0 7px rgba(245, 158, 11, 0); }
+        }
+        @keyframes pulseGreen {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 184, 148, 0.75); }
+            50% { transform: scale(1.1); box-shadow: 0 0 0 7px rgba(0, 184, 148, 0); }
+        }
+        @keyframes pulseRed {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(214, 48, 49, 0.75); }
+            50% { transform: scale(1.1); box-shadow: 0 0 0 7px rgba(214, 48, 49, 0); }
+        }
+
+        .menu-item.card-rekomendasi { background: #FFFDF0; border-color: #F59E0B; box-shadow: 0 6px 16px rgba(245, 158, 11, 0.14); }
+        .menu-badge.badge-rekomendasi { background: #F59E0B; color: #1F2937; animation: pulseYellow 1.2s ease-in-out infinite; }
+
+        .menu-item.card-new { background: #F0FDF9; border-color: #00B894; box-shadow: 0 6px 16px rgba(0, 184, 148, 0.14); }
+        .menu-badge.badge-new { background: #00B894; color: #FFFFFF; animation: pulseGreen 1.2s ease-in-out infinite; }
+
+        .menu-item.card-laris { background: #FEF2F2; border-color: #EF4444; box-shadow: 0 6px 16px rgba(239, 68, 68, 0.15); }
+        .menu-badge.badge-laris { background: #D63031; color: #FFFFFF; animation: pulseRed 1.15s ease-in-out infinite; }
+
+        .menu-item.card-diskon { background: #FFF7ED; border-color: #FB923C; }
+        .menu-badge.badge-diskon { background: #EA580C; color: #FFFFFF; }
+
+        .menu-item.card-habis { background: #E5E7EB; border-color: #9CA3AF; opacity: 0.78; }
+        .menu-item.card-habis .menu-img { filter: grayscale(1); }
+        .menu-item.card-habis .price { color: #6B7280; }
+        .menu-badge.badge-habis { background: #4B5563; color: #F9FAFB; }
 
         .order-summary-mini {
             position: fixed;
@@ -521,7 +554,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 let menuData = [], cart = [], currentMode = null, userDist = 0, antrean = 0, isCartOpen = false;
-let branches = [], selectedBranch = null;
+let branches = [], selectedBranch = null, activeCategory = 'ALL';
 let leafletMap = null, outletMarker = null, userMarker = null;
 
 const TOUR_STORAGE_KEY = 'est_tour_seen_v1';
@@ -624,6 +657,46 @@ const CONFIG = {
 };
 
 function openMemberPortal() { window.location.href = CONFIG.MEMBER_URL; }
+
+function parseBadgeMeta(rawBadge) {
+    const badge = String(rawBadge || '').trim();
+    const upper = badge.toUpperCase();
+
+    let kind = 'none';
+    let rank = 99;
+    let discountPct = 0;
+
+    if (upper.includes('REKOMENDASI')) {
+        kind = 'rekomendasi';
+        rank = 1;
+    } else if (upper === 'NEW' || upper.startsWith('NEW ')) {
+        kind = 'new';
+        rank = 2;
+    } else if (upper.includes('PALING LARIS') || upper.includes('LARIS') || upper.includes('BEST')) {
+        kind = 'laris';
+        rank = 3;
+    } else if (upper.includes('DISKON') || upper.includes('PROMO') || upper.includes('%')) {
+        kind = 'diskon';
+        rank = 4;
+        const pctMatch = upper.match(/(\d+(?:[.,]\d+)?)\s*%/);
+        if (pctMatch) {
+            discountPct = Math.min(100, Math.max(0, parseFloat(pctMatch[1].replace(',', '.'))));
+        }
+    } else if (upper.includes('HABIS') || upper.includes('SOLD') || upper.includes('KOSONG')) {
+        kind = 'habis';
+        rank = 5;
+    }
+
+    return { badge, kind, rank, discountPct, isHabis: kind === 'habis' };
+}
+
+function getEffectivePrice(item) {
+    const base = Number(item.harga) || 0;
+    if (item.badgeKind === 'diskon' && item.discountPct > 0) {
+        return Math.max(0, Math.round(base * (1 - item.discountPct / 100)));
+    }
+    return base;
+}
 
 async function loadBranches() {
     const select = document.getElementById('branchSelect');
@@ -766,11 +839,26 @@ async function loadMenu() {
             const deskripsi = cols[3] || '';
             const kat = cols[4] || 'Lainnya';
             const foto = cols[5] || '';
-            const badge = cols[6] || '';
-            return { id: 'm' + i, nama, harga, deskripsi, kat, foto, badge };
+            const meta = parseBadgeMeta(cols[6] || '');
+            const item = {
+                id: 'm' + i,
+                origIndex: i,
+                nama,
+                harga,
+                deskripsi,
+                kat,
+                foto,
+                badge: meta.badge,
+                badgeKind: meta.kind,
+                badgeRank: meta.rank,
+                discountPct: meta.discountPct,
+                isHabis: meta.isHabis
+            };
+            item.hargaFinal = getEffectivePrice(item);
+            return item;
         }).filter(m => m && m.nama);
         renderTabs();
-        renderMenu();
+        renderMenu(activeCategory);
     } catch (e) {
         console.error('Gagal memuat menu CSV:', e);
     }
@@ -778,28 +866,45 @@ async function loadMenu() {
 
 function renderTabs() {
     const cats = [...new Set(menuData.map(m => m.kat))];
-    document.getElementById('cat-tabs').innerHTML = `<div class="tab active" onclick="filterByTab('ALL',this)">Semua</div>` +
-        cats.map(c => `<div class="tab" onclick="filterByTab('${c.replace(/'/g, "\\'")}',this)">${c}</div>`).join('');
+    document.getElementById('cat-tabs').innerHTML = `<div class="tab ${activeCategory === 'ALL' ? 'active' : ''}" onclick="filterByTab('ALL',this)">Semua</div>` +
+        cats.map(c => `<div class="tab ${activeCategory === c ? 'active' : ''}" onclick="filterByTab('${c.replace(/'/g, "\\'")}',this)">${c}</div>`).join('');
 }
 
 function renderMenu(filterKat = 'ALL') {
-    const items = filterKat === 'ALL' ? menuData : menuData.filter(m => m.kat === filterKat);
-    const counts = {}; cart.forEach(c => counts[c.id] = (counts[c.id] || 0) + 1);
-    document.getElementById('menu-container').innerHTML = items.map(m => `
-        <div class="menu-item">
-            ${m.badge ? `<div class="menu-badge">${m.badge}</div>` : ''}
+    activeCategory = filterKat;
+    let items = filterKat === 'ALL' ? [...menuData] : menuData.filter(m => m.kat === filterKat);
+
+    if (filterKat === 'ALL') {
+        items.sort((a, b) => (a.badgeRank - b.badgeRank) || (a.origIndex - b.origIndex));
+    }
+
+    const counts = {};
+    cart.forEach(c => counts[c.id] = (counts[c.id] || 0) + 1);
+
+    document.getElementById('menu-container').innerHTML = items.map(m => {
+        const cardClass = m.badgeKind !== 'none' ? `card-${m.badgeKind}` : '';
+        const badgeClass = m.badgeKind !== 'none' ? `badge-${m.badgeKind}` : '';
+        const hasDiscount = m.badgeKind === 'diskon' && m.discountPct > 0 && m.hargaFinal < m.harga;
+        const priceHtml = hasDiscount
+            ? `<span class="price-old">Rp ${m.harga.toLocaleString('id-ID')}</span><span class="price-final">Rp ${m.hargaFinal.toLocaleString('id-ID')}</span>`
+            : `<span>Rp ${m.harga.toLocaleString('id-ID')}</span>`;
+
+        return `
+        <div class="menu-item ${cardClass}">
+            ${m.badge ? `<div class="menu-badge ${badgeClass}">${escapeHtml(m.badge)}</div>` : ''}
             ${m.foto ? `<img src="${m.foto}" class="menu-img">` : ''}
             <div class="menu-info">
-                <h4 data-name="${m.nama}">${m.nama}</h4>
-                <div class="price">Rp ${m.harga.toLocaleString('id-ID')}</div>
-                ${m.deskripsi ? `<button class="info-btn" data-nama="${m.nama.replace(/"/g,'&quot;')}" data-desc="${m.deskripsi.replace(/"/g,'&quot;')}">Info Menu</button>` : ''}
+                <h4 data-name="${escapeHtml(m.nama)}">${escapeHtml(m.nama)}</h4>
+                <div class="price">${priceHtml}</div>
+                ${m.deskripsi ? `<button class="info-btn" data-nama="${escapeHtml(m.nama)}" data-desc="${escapeHtml(m.deskripsi)}">Info Menu</button>` : ''}
             </div>
             <div class="qty-box">
-                <button class="qty-btn" onclick="updateCart('${m.id}',-1)" ${!(counts[m.id])?'disabled':''}>−</button>
-                <span id="qty-${m.id}">${counts[m.id] || 0}</span>
-                <button class="qty-btn" onclick="updateCart('${m.id}',1)">+</button>
+                <button class="qty-btn" onclick="updateCart('${m.id}',-1)" ${m.isHabis || !(counts[m.id]) ? 'disabled' : ''}>−</button>
+                <span id="qty-${m.id}">${m.isHabis ? 'HABIS' : (counts[m.id] || 0)}</span>
+                <button class="qty-btn" onclick="updateCart('${m.id}',1)" ${m.isHabis ? 'disabled' : ''}>+</button>
             </div>
-        </div>`).join('');
+        </div>`;
+    }).join('');
 }
 
 function pulseAvailableServices() {
@@ -826,6 +931,21 @@ function scrollToServices() {
 }
 
 function updateCart(id, change) {
+    const item = menuData.find(m => m.id === id);
+    if (!item) return;
+
+    if (change > 0 && item.isHabis) {
+        Swal.fire({
+            toast: true,
+            position: 'top',
+            icon: 'error',
+            title: 'Menu ini sedang habis',
+            showConfirmButton: false,
+            timer: 1800
+        });
+        return;
+    }
+
     if (change > 0 && !currentMode) {
         pulseAvailableServices();
         scrollToServices();
@@ -840,21 +960,22 @@ function updateCart(id, change) {
         });
         return;
     }
-    const item = menuData.find(m => m.id === id);
-    if (!item) return;
-    if (change > 0) cart.push({ ...item });
+
+    const effectivePrice = getEffectivePrice(item);
+    if (change > 0) cart.push({ ...item, harga: effectivePrice, hargaAsli: item.harga });
     else { const idx = cart.findLastIndex(c => c.id === id); if (idx !== -1) cart.splice(idx, 1); }
     refreshUI();
 }
 
 function refreshUI() {
     let subtotal = 0; const counts = {};
-    cart.forEach(c => { subtotal += c.harga; counts[c.id] = (counts[c.id] || 0) + 1; });
+    cart.forEach(c => { subtotal += (Number(c.harga) || 0); counts[c.id] = (counts[c.id] || 0) + 1; });
     menuData.forEach(m => {
         const el = document.getElementById(`qty-${m.id}`);
         if (el) {
-            el.innerText = counts[m.id] || 0;
-            if (el.previousElementSibling) el.previousElementSibling.disabled = !(counts[m.id]);
+            el.innerText = m.isHabis ? 'HABIS' : (counts[m.id] || 0);
+            if (el.previousElementSibling) el.previousElementSibling.disabled = m.isHabis || !(counts[m.id]);
+            if (el.nextElementSibling) el.nextElementSibling.disabled = m.isHabis;
         }
     });
     const bar = document.getElementById('bottomBarTrigger');
@@ -1147,3 +1268,4 @@ window.addEventListener('DOMContentLoaded', () => { ensureMap(); loadBranches();
 </script>
 </body>
 </html>
+```[cite: 1]
