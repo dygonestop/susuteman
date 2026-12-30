@@ -21,10 +21,34 @@
                   linear-gradient(135deg, #064e3b 0%, #047857 55%, #b91c1c 145%);
     }
     .coupon-cut { border-left: 2px dashed #cbd5e1; }
+    .modal-enter {
+      animation: modalPop .18s ease-out;
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen pb-20">
-  <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] max-w-sm w-[92%] rounded-2xl px-4 py-3 text-xs font-extrabold shadow-2xl pointer-events-none transition"></div>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-24">
+  <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[80] max-w-sm w-[92%] rounded-2xl px-4 py-3 text-xs font-extrabold shadow-2xl pointer-events-none transition"></div>
+
+  <!-- Modal Detail Voucher / S&K -->
+  <div id="detailModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeDetailModal()">
+    <div class="modal-enter bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-slate-200" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 bg-gradient-to-r from-red-600 to-emerald-800 text-white flex items-start justify-between gap-3">
+        <div>
+          <p id="modalBadge" class="inline-block text-[10px] font-black uppercase tracking-wider bg-amber-400 text-emerald-950 px-2 py-0.5 rounded-full">Detail</p>
+          <h3 id="modalTitle" class="text-base font-black mt-1 leading-snug">-</h3>
+        </div>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-black text-sm flex items-center justify-center">✕</button>
+      </div>
+      <div id="modalBody" class="p-5 space-y-3 text-sm max-h-[70vh] overflow-y-auto"></div>
+      <div id="modalFooter" class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold">Tutup</button>
+      </div>
+    </div>
+  </div>
 
   <header class="sticky top-0 z-30 bg-red-600 text-white shadow-md">
     <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
@@ -126,35 +150,59 @@
         </div>
       </div>
 
-      <div id="tabPanelHome" class="bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
-        <div class="flex items-center justify-between">
-          <h3 class="font-extrabold text-sm">Voucher Aktif Siap Pakai</h3>
-          <button type="button" onclick="switchDashTab('vouchers')" class="text-xs font-bold text-red-600">Lihat Semua</button>
+      <!-- Home Tab -->
+      <div id="tabPanelHome" class="space-y-4">
+        <div class="bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-sm">Voucher Aktif Siap Pakai</h3>
+            <button type="button" onclick="switchDashTab('vouchers')" class="text-xs font-bold text-red-600">Lihat Semua</button>
+          </div>
+          <div id="homeActiveKlaim" class="space-y-2.5 text-sm"></div>
         </div>
-        <div id="homeActiveKlaim" class="space-y-2.5 text-sm"></div>
       </div>
 
+      <!-- Vouchers Tab -->
       <div id="tabPanelVouchers" class="hidden space-y-4">
         <div class="bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
-          <h3 class="font-extrabold text-sm">Voucher Tersedia</h3>
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-sm">Voucher Tersedia</h3>
+            <span class="text-[10px] font-bold text-slate-400">Ketuk kartu untuk S&amp;K</span>
+          </div>
           <div id="voucherList" class="space-y-3"></div>
         </div>
         <div class="bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
-          <h3 class="font-extrabold text-sm">Voucher Diklaim</h3>
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-sm">Voucher Diklaim</h3>
+            <span class="text-[10px] font-bold text-slate-400">Ketuk kartu untuk detail</span>
+          </div>
           <div id="klaimList" class="space-y-2.5 text-sm"></div>
         </div>
       </div>
 
-      <div id="tabPanelHistory" class="hidden bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
-        <h3 class="font-extrabold text-sm">Riwayat Transaksi</h3>
-        <div id="trxList" class="space-y-2.5 text-sm"></div>
+      <!-- History Tab -->
+      <div id="tabPanelHistory" class="hidden space-y-4">
+        <div class="bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-sm">Poin &amp; Bonus Referral</h3>
+            <span id="lblRefSummary" class="text-[11px] font-black text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">0 Teman</span>
+          </div>
+          <div id="referralHistoryList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-3xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-sm">Riwayat Transaksi</h3>
+            <span class="text-[10px] font-bold text-slate-400">Ketuk nota untuk detail</span>
+          </div>
+          <div id="trxList" class="space-y-2.5 text-sm"></div>
+        </div>
       </div>
     </section>
   </div>
 
   <nav id="dashBottomNav" class="hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg">
     <div class="max-w-xl mx-auto grid grid-cols-3 text-center">
-      <button type="button" id="navHome" onclick="switchDashTab('home')" class="py-3 text-xs font-black text-red-600">Kartu</button>
+      <button type="button" id="navHome" onclick="switchDashTab('home')" class="py-3 text-xs font-black text-red-600 border-t-2 border-red-600">Kartu</button>
       <button type="button" id="navVouchers" onclick="switchDashTab('vouchers')" class="py-3 text-xs font-bold text-slate-500">Voucher</button>
       <button type="button" id="navHistory" onclick="switchDashTab('history')" class="py-3 text-xs font-bold text-slate-500">Riwayat</button>
     </div>
@@ -164,6 +212,7 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbzq22esMmvPcxNF6bAQfXvl6Bscp3E6OqYgwM1oARHYDMRB6tayg_aylfIroumAmHeMQA/exec';
     const SESSION_KEY = 'est_member_session';
     let session = null, currentReferralCode = '', toastTimer = null;
+    let lastDashData = { vouchers: [], klaimList: [], transaksi: [], referralHistory: [] };
 
     function callApiJsonp(action, args) {
       return new Promise((resolve, reject) => {
@@ -226,7 +275,7 @@
       b.className = 'rounded-2xl px-4 py-3 text-xs font-bold shadow-sm ' + (isErr ? 'bg-rose-50 text-rose-800 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200');
       b.textContent = msg; b.classList.remove('hidden');
       const t = document.getElementById('toastBox');
-      t.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-[60] max-w-sm w-[92%] rounded-2xl px-4 py-3 text-xs font-extrabold shadow-2xl pointer-events-none ' + (isErr ? 'bg-rose-600 text-white' : 'bg-emerald-800 text-white');
+      t.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-[80] max-w-sm w-[92%] rounded-2xl px-4 py-3 text-xs font-extrabold shadow-2xl pointer-events-none ' + (isErr ? 'bg-rose-600 text-white' : 'bg-emerald-800 text-white');
       t.textContent = msg; t.classList.remove('hidden');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
@@ -236,6 +285,139 @@
       if (on) { if (!btn.dataset.orig) btn.dataset.orig = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spinner"></span><span>${txt || 'Memproses...'}</span>`; }
       else { btn.disabled = false; if (btn.dataset.orig) btn.innerHTML = btn.dataset.orig; }
     }
+
+    function openDetailModal(badge, title, bodyHtml, footerHtml) {
+      document.getElementById('modalBadge').textContent = badge || 'Detail';
+      document.getElementById('modalTitle').textContent = title || '-';
+      document.getElementById('modalBody').innerHTML = bodyHtml || '';
+      document.getElementById('modalFooter').innerHTML = footerHtml || `<button type="button" onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold">Tutup</button>`;
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    function getVoucherSnkHtml(v) {
+      const pot = v.diskonPersen ? `Diskon ${v.diskonPersen}%` : `Potongan ${rp(v.diskonRp)}`;
+      const minBelanja = Number(v.minBelanja || 0);
+      const minPoin = Number(v.minPoin || 0);
+      const berlaku = v.berlaku || v.expired || v.masaBerlaku || v.tglBerakhir || '';
+      const deskripsi = v.syarat || v.snk || v.keterangan || v.deskripsi || '';
+      return `
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-2xl bg-red-50 border border-red-100 p-3">
+            <p class="text-[10px] font-bold uppercase text-red-500">Benefit</p>
+            <p class="font-black text-red-700 text-sm mt-0.5">${escapeHtml(pot)}</p>
+          </div>
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-100 p-3">
+            <p class="text-[10px] font-bold uppercase text-emerald-600">Min. Belanja</p>
+            <p class="font-black text-emerald-900 text-sm mt-0.5">${rp(minBelanja)}</p>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2 text-xs text-slate-700">
+          <p class="font-extrabold text-slate-900">Syarat &amp; Ketentuan</p>
+          <ul class="list-disc pl-4 space-y-1.5 leading-relaxed">
+            <li>Minimal poin member: <b>${minPoin} poin</b>.</li>
+            <li>Berlaku untuk pembelian minimal <b>${rp(minBelanja)}</b> dalam satu nota.</li>
+            ${berlaku ? `<li>Masa berlaku: <b>${escapeHtml(berlaku)}</b>.</li>` : ''}
+            <li>Tunjukkan <b>kode klaim voucher</b> ke kasir sebelum pembayaran.</li>
+            <li>Voucher yang sudah digunakan tidak dapat ditukar kembali.</li>
+            ${deskripsi ? `<li>${escapeHtml(deskripsi)}</li>` : ''}
+          </ul>
+        </div>
+      `;
+    }
+
+    window.showVoucherDetail = function(idx) {
+      const v = (lastDashData.vouchers || [])[idx];
+      if (!v) return;
+      const potBadge = v.diskonPersen ? `${v.diskonPersen}% OFF` : rp(v.diskonRp);
+      const footer = `
+        <button type="button" onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold">Tutup</button>
+        ${v.bisaKlaim ? `<button type="button" onclick="closeDetailModal();claimVoucher(${Number(v.id)}, null)" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold">Klaim Sekarang</button>` : ''}
+      `;
+      openDetailModal(potBadge, v.namaVoucher || 'Detail Voucher', getVoucherSnkHtml(v), footer);
+    };
+
+    window.showClaimDetail = function(idx) {
+      const k = (lastDashData.klaimList || [])[idx];
+      if (!k) return;
+      const matchedVoucher = (lastDashData.vouchers || []).find(v =>
+        String(v.id) === String(k.voucherId || '') ||
+        String(v.namaVoucher || '').trim().toLowerCase() === String(k.namaVoucher || '').trim().toLowerCase()
+      ) || {};
+      const merged = {
+        ...matchedVoucher,
+        namaVoucher: k.namaVoucher || matchedVoucher.namaVoucher || 'Voucher Member',
+        diskonPersen: k.diskonPersen ?? matchedVoucher.diskonPersen,
+        diskonRp: k.diskonRp ?? matchedVoucher.diskonRp,
+        minBelanja: k.minBelanja ?? matchedVoucher.minBelanja,
+        minPoin: k.minPoin ?? matchedVoucher.minPoin,
+        syarat: k.syarat || k.snk || matchedVoucher.syarat || matchedVoucher.snk || '',
+        berlaku: k.expired || k.berlaku || matchedVoucher.expired || matchedVoucher.berlaku || ''
+      };
+      const statusBadge = k.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700';
+      const body = `
+        <div class="rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/70 p-3.5 text-center space-y-1">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Kode Klaim Voucher</p>
+          <p class="font-mono font-black text-xl text-emerald-950 tracking-wider">${escapeHtml(k.kode || '-')}</p>
+          <span class="inline-block text-[10px] font-black px-2.5 py-0.5 rounded-full ${statusBadge}">${escapeHtml(k.status || '-')}</span>
+        </div>
+        ${getVoucherSnkHtml(merged)}
+      `;
+      const footer = `
+        <button type="button" onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold">Tutup</button>
+        <button type="button" onclick="copyClaimCode('${escapeHtml(k.kode || '')}', this)" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">Salin Kode</button>
+      `;
+      openDetailModal('Voucher Diklaim', merged.namaVoucher, body, footer);
+    };
+
+    function formatTrxItems(t) {
+      const raw = t.items || t.pesanan || t.detail || t.menu || t.rincian || '';
+      if (Array.isArray(raw)) {
+        return raw.map(it => {
+          if (typeof it === 'string') return `<li class="flex justify-between gap-2"><span>${escapeHtml(it)}</span></li>`;
+          const nm = it.nama || it.name || it.menu || 'Item';
+          const qty = Number(it.qty || it.jumlah || 1);
+          const hrg = it.subtotal ?? it.total ?? (it.harga ? Number(it.harga) * qty : null);
+          return `<li class="flex justify-between gap-2"><span>${qty}x ${escapeHtml(nm)}</span>${hrg !== null ? `<b class="text-slate-800">${rp(hrg)}</b>` : ''}</li>`;
+        }).join('');
+      }
+      if (typeof raw === 'string' && raw.trim()) {
+        return raw.split(/\n|;|,/).map(s => s.trim()).filter(Boolean)
+          .map(s => `<li>${escapeHtml(s)}</li>`).join('');
+      }
+      return '';
+    }
+
+    window.showTrxDetail = function(idx) {
+      const t = (lastDashData.transaksi || [])[idx];
+      if (!t) return;
+      const itemsHtml = formatTrxItems(t);
+      const poin = t.poinDidapat ?? t.poin ?? t.earnPoin ?? null;
+      const diskon = Number(t.diskon || t.potongan || 0);
+      const body = `
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs">
+          <div class="flex justify-between"><span class="text-slate-500">No. Nota</span><b class="font-mono">${escapeHtml(t.noNota || '-')}</b></div>
+          <div class="flex justify-between"><span class="text-slate-500">Waktu</span><b>${escapeHtml(t.tanggal || '')} ${escapeHtml(t.jam || '')}</b></div>
+          <div class="flex justify-between"><span class="text-slate-500">Metode Bayar</span><b>${escapeHtml(t.metodeBayar || '-')}</b></div>
+          ${t.outlet || t.cabang ? `<div class="flex justify-between"><span class="text-slate-500">Outlet</span><b>${escapeHtml(t.outlet || t.cabang)}</b></div>` : ''}
+          ${poin !== null ? `<div class="flex justify-between"><span class="text-slate-500">Poin Didapat</span><b class="text-emerald-700">+${Number(poin)} Poin</b></div>` : ''}
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2 text-xs">
+          <p class="font-extrabold text-slate-900">Rincian Pesanan</p>
+          ${itemsHtml
+            ? `<ul class="space-y-1.5 text-slate-700 list-disc pl-4">${itemsHtml}</ul>`
+            : `<p class="text-slate-400 italic">Rincian item pesanan belum tersedia dari server.</p>`}
+        </div>
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 space-y-1 text-xs">
+          ${diskon > 0 ? `<div class="flex justify-between text-red-600"><span>Diskon / Voucher</span><b>- ${rp(diskon)}</b></div>` : ''}
+          <div class="flex justify-between text-sm font-black text-emerald-950"><span>Total Bayar</span><span>${rp(t.total)}</span></div>
+        </div>
+      `;
+      openDetailModal('Detail Nota', t.noNota || 'Riwayat Transaksi', body);
+    };
+
     function switchAuthTab(mode) {
       const isLogin = mode === 'login';
       document.getElementById('panelLogin').classList.toggle('hidden', !isLogin);
@@ -279,64 +461,112 @@
     window.copyMyReferral = async function(btn) {
       if (!currentReferralCode) return;
       try { await navigator.clipboard.writeText(currentReferralCode); } catch (_) {}
+      const orig = btn.textContent;
       btn.textContent = 'Tersalin ✓';
-      setTimeout(() => btn.textContent = 'Salin', 1500);
+      setTimeout(() => btn.textContent = orig, 1500);
     };
     window.copyClaimCode = async function(code, btn) {
       try { await navigator.clipboard.writeText(code); } catch (_) {}
+      const orig = btn.textContent;
       btn.textContent = 'Tersalin ✓';
-      setTimeout(() => btn.textContent = 'Salin', 1500);
+      setTimeout(() => btn.textContent = orig, 1500);
     };
 
     function renderDashboard(data) {
       showDashboardView();
       const akun = data.akun || {}, poin = Number(data.poin || 0);
       currentReferralCode = data.referralCode || ('REF-' + normalizeWa08(akun.wa));
+
+      const klaimList = Array.isArray(data.klaimList) ? data.klaimList : [];
+      const vouchers = Array.isArray(data.vouchers) ? data.vouchers : [];
+      const trx = Array.isArray(data.transaksi) ? data.transaksi : [];
+      const refHist = data.referralHistory || data.riwayatReferral || data.poinHistory || data.riwayatPoin || data.bonusReferral || [];
+      lastDashData = { vouchers, klaimList, transaksi: trx, referralHistory: Array.isArray(refHist) ? refHist : [] };
+
       document.getElementById('lblTier').textContent = poin >= 500 ? 'Sultan Tier' : (poin >= 150 ? 'Gold Member' : 'Silver Member');
       document.getElementById('lblAkun').textContent = akun.namaAkun || '-';
       document.getElementById('lblWa').textContent = akun.wa || '-';
       document.getElementById('lblRefCode').textContent = currentReferralCode;
       document.getElementById('lblPoin').textContent = poin;
-      document.getElementById('lblCount').textContent = Number(data.totalTransaksi || 0) + ' Nota';
+      document.getElementById('lblCount').textContent = Number(data.totalTransaksi || trx.length || 0) + ' Nota';
 
-      const klaimList = Array.isArray(data.klaimList) ? data.klaimList : [];
-      const active = klaimList.filter(k => k.status === 'ACTIVE');
-      document.getElementById('homeActiveKlaim').innerHTML = active.length ? active.map(k => `
-        <div class="border border-emerald-200 bg-emerald-50/50 rounded-2xl p-3 flex items-center justify-between gap-2">
-          <div><p class="font-mono font-black">${escapeHtml(k.kode)}</p><p class="text-xs text-slate-600">${escapeHtml(k.namaVoucher)}</p></div>
-          <button type="button" onclick="copyClaimCode('${escapeHtml(k.kode)}', this)" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-bold">Salin</button>
+      // Home: Voucher Aktif Siap Pakai (bisa diklik untuk S&K)
+      const activeWithIdx = klaimList.map((k, idx) => ({ k, idx })).filter(x => x.k.status === 'ACTIVE');
+      document.getElementById('homeActiveKlaim').innerHTML = activeWithIdx.length ? activeWithIdx.map(({ k, idx }) => `
+        <div onclick="showClaimDetail(${idx})" class="cursor-pointer border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50 rounded-2xl p-3 flex items-center justify-between gap-2 transition">
+          <div class="min-w-0">
+            <p class="font-mono font-black text-emerald-950">${escapeHtml(k.kode)}</p>
+            <p class="text-xs text-slate-600 truncate">${escapeHtml(k.namaVoucher)}</p>
+            <p class="text-[10px] font-bold text-emerald-700 mt-0.5">Ketuk untuk lihat S&amp;K ›</p>
+          </div>
+          <button type="button" onclick="event.stopPropagation();copyClaimCode('${escapeHtml(k.kode)}', this)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold">Salin</button>
         </div>
       `).join('') : '<p class="text-xs text-slate-400">Belum ada voucher aktif.</p>';
 
-      const vouchers = Array.isArray(data.vouchers) ? data.vouchers : [];
-      document.getElementById('voucherList').innerHTML = vouchers.length ? vouchers.map(v => `
-        <div class="grid grid-cols-12 border border-slate-200 rounded-2xl overflow-hidden bg-slate-50/60">
+      // Tab Voucher: Voucher Tersedia (bisa diklik untuk S&K)
+      document.getElementById('voucherList').innerHTML = vouchers.length ? vouchers.map((v, idx) => `
+        <div onclick="showVoucherDetail(${idx})" class="cursor-pointer grid grid-cols-12 border border-slate-200 hover:border-red-300 rounded-2xl overflow-hidden bg-slate-50/60 transition">
           <div class="col-span-8 p-3.5 space-y-1">
             <span class="inline-block text-[10px] font-black uppercase px-2 py-0.5 rounded bg-red-100 text-red-700">${v.diskonPersen ? v.diskonPersen + '% OFF' : rp(v.diskonRp)}</span>
             <p class="font-extrabold text-sm">${escapeHtml(v.namaVoucher)}</p>
             <p class="text-[11px] text-slate-500">Min belanja ${rp(v.minBelanja)} • Min poin ${Number(v.minPoin || 0)}</p>
+            <p class="text-[10px] font-bold text-red-600 pt-0.5">Lihat Syarat &amp; Ketentuan ›</p>
           </div>
           <div class="col-span-4 coupon-cut p-2.5 flex items-center justify-center bg-white">
-            <button type="button" onclick="claimVoucher(${Number(v.id)}, this)" ${v.bisaKlaim ? '' : 'disabled'}
-              class="w-full py-2 px-2 rounded-xl text-[11px] font-black ${v.bisaKlaim ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-400'}">${v.sudahKlaimAktif ? 'Sudah Diklaim' : (v.bisaKlaim ? 'Klaim' : 'Syarat Kurang')}</button>
+            <button type="button" onclick="event.stopPropagation();claimVoucher(${Number(v.id)}, this)" ${v.bisaKlaim ? '' : 'disabled'}
+              class="w-full py-2 px-2 rounded-xl text-[11px] font-black ${v.bisaKlaim ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-slate-100 text-slate-400'}">${v.sudahKlaimAktif ? 'Sudah Diklaim' : (v.bisaKlaim ? 'Klaim' : 'Syarat Kurang')}</button>
           </div>
         </div>
       `).join('') : '<p class="text-xs text-slate-400">Belum ada voucher tersedia.</p>';
 
-      document.getElementById('klaimList').innerHTML = klaimList.length ? klaimList.map(k => `
-        <div class="flex items-center justify-between border border-slate-200 rounded-2xl px-3.5 py-2.5">
-          <div><p class="font-mono font-extrabold">${escapeHtml(k.kode)}</p><p class="text-xs text-slate-500">${escapeHtml(k.namaVoucher)}</p></div>
-          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${k.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${escapeHtml(k.status)}</span>
+      // Tab Voucher: Voucher Diklaim (bisa diklik untuk detail & S&K)
+      document.getElementById('klaimList').innerHTML = klaimList.length ? klaimList.map((k, idx) => `
+        <div onclick="showClaimDetail(${idx})" class="cursor-pointer flex items-center justify-between border border-slate-200 hover:border-emerald-300 rounded-2xl px-3.5 py-2.5 transition">
+          <div class="min-w-0 pr-2">
+            <p class="font-mono font-extrabold text-slate-900">${escapeHtml(k.kode)}</p>
+            <p class="text-xs text-slate-500 truncate">${escapeHtml(k.namaVoucher)}</p>
+            <p class="text-[10px] font-bold text-emerald-700 mt-0.5">Ketuk untuk detail &amp; S&amp;K ›</p>
+          </div>
+          <span class="shrink-0 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${k.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${escapeHtml(k.status)}</span>
         </div>
       `).join('') : '<p class="text-xs text-slate-400">Belum ada klaim.</p>';
 
-      const trx = Array.isArray(data.transaksi) ? data.transaksi : [];
-      document.getElementById('trxList').innerHTML = trx.length ? trx.map(t => `
-        <div class="border border-slate-200 rounded-2xl p-3 space-y-1">
-          <div class="flex justify-between font-bold"><span>${escapeHtml(t.noNota)}</span><span class="text-emerald-700">${rp(t.total)}</span></div>
-          <p class="text-xs text-slate-500">${escapeHtml(t.tanggal)} ${escapeHtml(t.jam)} • ${escapeHtml(t.metodeBayar)}</p>
-        </div>
-      `).join('') : '<p class="text-xs text-slate-400">Belum ada transaksi.</p>';
+      // Tab Riwayat: Referral & Bonus Poin
+      const totalRef = Number(data.totalReferral || lastDashData.referralHistory.length || 0);
+      document.getElementById('lblRefSummary').textContent = `${totalRef} Teman`;
+      document.getElementById('referralHistoryList').innerHTML = lastDashData.referralHistory.length
+        ? lastDashData.referralHistory.map(r => `
+            <div class="flex items-center justify-between border border-emerald-100 bg-emerald-50/50 rounded-2xl px-3.5 py-2.5">
+              <div>
+                <p class="font-extrabold text-slate-800">${escapeHtml(r.keterangan || r.nama || r.teman || 'Bonus Referral')}</p>
+                <p class="text-[10px] text-slate-500">${escapeHtml(r.tanggal || r.tgl || '')}</p>
+              </div>
+              <span class="font-black text-emerald-700">+${Number(r.poin || r.bonus || 0)} Poin</span>
+            </div>
+          `).join('')
+        : `<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-3.5 py-3 text-slate-500 leading-relaxed">
+             Bagikan kode referral <b class="font-mono text-emerald-800">${escapeHtml(currentReferralCode)}</b> ke teman saat daftar untuk dapat tambahan poin.
+           </div>`;
+
+      // Tab Riwayat: Transaksi Detail
+      document.getElementById('trxList').innerHTML = trx.length ? trx.map((t, idx) => {
+        const preview = formatTrxItems(t);
+        const poinTrx = t.poinDidapat ?? t.poin ?? t.earnPoin ?? null;
+        return `
+          <div onclick="showTrxDetail(${idx})" class="cursor-pointer border border-slate-200 hover:border-emerald-300 rounded-2xl p-3 space-y-1.5 transition">
+            <div class="flex justify-between items-center font-bold">
+              <span class="font-mono text-xs">${escapeHtml(t.noNota)}</span>
+              <span class="text-emerald-700 font-black">${rp(t.total)}</span>
+            </div>
+            <div class="flex justify-between items-center text-xs text-slate-500">
+              <span>${escapeHtml(t.tanggal)} ${escapeHtml(t.jam)} • ${escapeHtml(t.metodeBayar)}</span>
+              ${poinTrx !== null ? `<span class="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">+${Number(poinTrx)} Poin</span>` : ''}
+            </div>
+            ${preview ? `<ul class="text-[11px] text-slate-600 list-disc pl-4 pt-1 border-t border-slate-100 space-y-0.5">${preview}</ul>` : ''}
+            <p class="text-[10px] font-bold text-slate-400">Ketuk untuk detail pesanan ›</p>
+          </div>
+        `;
+      }).join('') : '<p class="text-xs text-slate-400">Belum ada transaksi.</p>';
     }
 
     async function refreshDashboard(btn, fallbackSession) {
