@@ -209,421 +209,406 @@
     </div>
   </div>
 
-  <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzq22esMmvPcxNF6bAQfXvl6Bscp3E6OqYgwM1oARHYDMRB6tayg_aylfIroumAmHeMQA/exec';
-    const SHEET_MENU_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSSHLymnvYZzsLmCGEnOttQtqu9XHAgFzN0tWLS4VzlrnfVnh8xPlkOshmwNGlWP4c-g8ScLDTyt-Z-/pub?gid=1623637736&single=true&output=csv';
-    const PIN_STORAGE_KEY = 'est_pos_pin';
+ <script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzq22esMmvPcxNF6bAQfXvl6Bscp3E6OqYgwM1oARHYDMRB6tayg_aylfIroumAmHeMQA/exec';
+  const SHEET_MENU_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSSHLymnvYZzsLmCGEnOttQtqu9XHAgFzN0tWLS4VzlrnfVnh8xPlkOshmwNGlWP4c-g8ScLDTyt-Z-/pub?gid=1623637736&single=true&output=csv';
+  const PIN_STORAGE_KEY = 'est_pos_pin';
 
-    const MENU_ITEMS = [
-      { id: 'm1', name: 'Es Susu Teman Original', price: 10000, cat: 'Susu' },
-      { id: 'm2', name: 'Es Susu Teh Manis', price: 10000, cat: 'Teh' },
-      { id: 'm3', name: 'Es Susu Coklat', price: 12000, cat: 'Susu' },
-      { id: 'm4', name: 'Es Susu Matcha', price: 12000, cat: 'Susu' },
-      { id: 'm5', name: 'Es Susu Taro', price: 12000, cat: 'Susu' },
-      { id: 'm6', name: 'Es Susu Red Velvet', price: 12000, cat: 'Susu' },
-      { id: 'm7', name: 'Es Susu Kopi Teman', price: 13000, cat: 'Kopi' },
-      { id: 'm8', name: 'Topping Boba / Jelly', price: 3000, cat: 'Topping' }
-    ];
+  const MENU_ITEMS = [
+    { id: 'm1', name: 'Es Susu Teman Original', price: 10000, cat: 'Susu' },
+    { id: 'm2', name: 'Es Susu Teh Manis', price: 10000, cat: 'Teh' },
+    { id: 'm3', name: 'Es Susu Coklat', price: 12000, cat: 'Susu' },
+    { id: 'm4', name: 'Es Susu Matcha', price: 12000, cat: 'Susu' },
+    { id: 'm5', name: 'Es Susu Taro', price: 12000, cat: 'Susu' },
+    { id: 'm6', name: 'Es Susu Red Velvet', price: 12000, cat: 'Susu' },
+    { id: 'm7', name: 'Es Susu Kopi Teman', price: 13000, cat: 'Kopi' },
+    { id: 'm8', name: 'Topping Boba / Jelly', price: 3000, cat: 'Topping' }
+  ];
 
-    let appPin = '';
-    let cart = [];
-    let members = [];
-    let shiftState = { isOpen: false, overdueClose: false, shiftId: '' };
-    let appliedClaim = null;
-    let toastTimer = null;
+  let appPin = '';
+  let cart = [];
+  let members = [];
+  let shiftState = { isOpen: false, overdueClose: false, shiftId: '' };
+  let appliedClaim = null;
+  let toastTimer = null;
 
-    async function callApi(action, ...args) {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, args })
-    });
-    clearTimeout(timer);
-    const text = await res.text();
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return JSON.parse(text);
-  } catch (_) {
-    // Fallback JSONP via doGet (bebas CORS)
+  // Langsung pakai JSONP via doGet agar 100% bebas CORS & error 401 POST di console
+  function callApi(action, ...args) {
     return callApiJsonp(action, args);
   }
-}
 
-function callApiJsonp(action, args) {
-  return new Promise((resolve, reject) => {
-    const cbName = '__est_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-    const script = document.createElement('script');
-    const timeout = setTimeout(() => {
-      cleanup();
-      reject(new Error('Timeout menghubungi server API.'));
-    }, 15000);
+  function callApiJsonp(action, args) {
+    return new Promise((resolve, reject) => {
+      const cbName = '__est_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+      const script = document.createElement('script');
+      const timeout = setTimeout(() => {
+        cleanup();
+        reject(new Error('Timeout menghubungi server API.'));
+      }, 15000);
 
-    function cleanup() {
-      clearTimeout(timeout);
-      delete window[cbName];
-      if (script.parentNode) script.parentNode.removeChild(script);
-    }
-
-    window[cbName] = (data) => {
-      cleanup();
-      resolve(data);
-    };
-
-    const payload = encodeURIComponent(JSON.stringify({ action, args }));
-    script.src = `${API_URL}?callback=${cbName}&payload=${payload}&_t=${Date.now()}`;
-    script.onerror = () => {
-      cleanup();
-      reject(new Error('Gagal memuat API via JSONP.'));
-    };
-    document.head.appendChild(script);
-  });
-}
-    function rp(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
-    function toast(msg, isErr) {
-      const el = document.getElementById('toast');
-      el.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[92%] px-4 py-3 rounded-2xl text-xs font-extrabold shadow-xl text-white text-center ' + (isErr ? 'bg-rose-600' : 'bg-emerald-800');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
-    }
-
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-    function openShiftModal() { document.getElementById('modalShift').classList.remove('hidden'); }
-    function openExpenseModal() { document.getElementById('modalExpense').classList.remove('hidden'); }
-    function openMemberModal() { document.getElementById('modalMember').classList.remove('hidden'); }
-
-    function parseCsvLine(line) {
-      const out = [];
-      let cur = '', inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
-          else inQuotes = !inQuotes;
-        } else if (ch === ',' && !inQuotes) {
-          out.push(cur.trim());
-          cur = '';
-        } else cur += ch;
+      function cleanup() {
+        clearTimeout(timeout);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
       }
-      out.push(cur.trim());
-      return out;
+
+      window[cbName] = (data) => {
+        cleanup();
+        resolve(data);
+      };
+
+      const payload = encodeURIComponent(JSON.stringify({ action, args }));
+      script.src = `${API_URL}?callback=${cbName}&payload=${payload}&_t=${Date.now()}`;
+      script.onerror = () => {
+        cleanup();
+        reject(new Error('Gagal memuat API via JSONP. Pastikan deployment Apps Script = Anyone.'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  function rp(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
+  function toast(msg, isErr) {
+    const el = document.getElementById('toast');
+    el.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[92%] px-4 py-3 rounded-2xl text-xs font-extrabold shadow-xl text-white text-center ' + (isErr ? 'bg-rose-600' : 'bg-emerald-800');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+  function openShiftModal() { document.getElementById('modalShift').classList.remove('hidden'); }
+  function openExpenseModal() { document.getElementById('modalExpense').classList.remove('hidden'); }
+  function openMemberModal() { document.getElementById('modalMember').classList.remove('hidden'); }
+
+  function parseCsvLine(line) {
+    const out = [];
+    let cur = '', inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+        else inQuotes = !inQuotes;
+      } else if (ch === ',' && !inQuotes) {
+        out.push(cur.trim());
+        cur = '';
+      } else cur += ch;
     }
+    out.push(cur.trim());
+    return out;
+  }
 
-    function parseMenuFromSheetCsv(csvText) {
-      const lines = String(csvText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      if (lines.length < 2) return [];
-      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
-      const idxId = headers.findIndex(h => h === 'id' || h.includes('kode'));
-      const idxName = headers.findIndex(h => h.includes('nama') || h.includes('menu') || h.includes('item') || h.includes('name'));
-      const idxPrice = headers.findIndex(h => h.includes('harga') || h.includes('price') || h.includes('tarif'));
-      const idxCat = headers.findIndex(h => h.includes('kategori') || h.includes('cat') || h.includes('jenis'));
-      const nameCol = idxName >= 0 ? idxName : 0;
-      const priceCol = idxPrice >= 0 ? idxPrice : 1;
+  function parseMenuFromSheetCsv(csvText) {
+    const lines = String(csvText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2) return [];
+    const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+    const idxId = headers.findIndex(h => h === 'id' || h.includes('kode'));
+    const idxName = headers.findIndex(h => h.includes('nama') || h.includes('menu') || h.includes('item') || h.includes('name'));
+    const idxPrice = headers.findIndex(h => h.includes('harga') || h.includes('price') || h.includes('tarif'));
+    const idxCat = headers.findIndex(h => h.includes('kategori') || h.includes('cat') || h.includes('jenis'));
+    const nameCol = idxName >= 0 ? idxName : 0;
+    const priceCol = idxPrice >= 0 ? idxPrice : 1;
 
-      const rows = [];
-      for (let i = 1; i < lines.length; i++) {
-        const cols = parseCsvLine(lines[i]);
-        const name = String(cols[nameCol] || '').trim();
-        const price = Number(String(cols[priceCol] || '0').replace(/\D/g, '')) || 0;
-        const id = (idxId >= 0 && cols[idxId]) ? cols[idxId] : ('m' + i);
-        const cat = (idxCat >= 0 && cols[idxCat]) ? cols[idxCat] : 'Umum';
-        if (name && price > 0) rows.push({ id, name, price, cat });
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseCsvLine(lines[i]);
+      const name = String(cols[nameCol] || '').trim();
+      const price = Number(String(cols[priceCol] || '0').replace(/\D/g, '')) || 0;
+      const id = (idxId >= 0 && cols[idxId]) ? cols[idxId] : ('m' + i);
+      const cat = (idxCat >= 0 && cols[idxCat]) ? cols[idxCat] : 'Umum';
+      if (name && price > 0) rows.push({ id, name, price, cat });
+    }
+    return rows;
+  }
+
+  async function loadMenuFromCsv(showNotice = false) {
+    const lbl = document.getElementById('lblMenuSource');
+    try {
+      const res = await fetch(`${SHEET_MENU_CSV_URL}&_t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const parsed = parseMenuFromSheetCsv(await res.text());
+      if (parsed.length) {
+        MENU_ITEMS.splice(0, MENU_ITEMS.length, ...parsed);
+        renderMenu(document.getElementById('searchMenu').value);
+        lbl.textContent = `Sumber: Google Sheets CSV (${parsed.length} menu)`;
+        if (showNotice) toast('Menu berhasil disinkron dari Google Sheets.', false);
+        return;
       }
-      return rows;
+      throw new Error('CSV kosong');
+    } catch (_) {
+      lbl.textContent = 'Sumber: Katalog bawaan (fallback)';
+      if (showNotice) toast('Gagal memuat CSV Sheet, pakai katalog bawaan.', true);
     }
+  }
 
-    async function loadMenuFromCsv(showNotice = false) {
-      const lbl = document.getElementById('lblMenuSource');
-      try {
-        const res = await fetch(`${SHEET_MENU_CSV_URL}&_t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const parsed = parseMenuFromSheetCsv(await res.text());
-        if (parsed.length) {
-          MENU_ITEMS.splice(0, MENU_ITEMS.length, ...parsed);
-          renderMenu(document.getElementById('searchMenu').value);
-          lbl.textContent = `Sumber: Google Sheets CSV (${parsed.length} menu)`;
-          if (showNotice) toast('Menu berhasil disinkron dari Google Sheets.', false);
-          return;
-        }
-        throw new Error('CSV kosong');
-      } catch (_) {
-        lbl.textContent = 'Sumber: Katalog bawaan (fallback)';
-        if (showNotice) toast('Gagal memuat CSV Sheet, pakai katalog bawaan.', true);
-      }
-    }
+  function renderMenu(filter = '') {
+    const kw = filter.trim().toLowerCase();
+    const list = MENU_ITEMS.filter(m => !kw || m.name.toLowerCase().includes(kw) || m.cat.toLowerCase().includes(kw));
+    document.getElementById('menuGrid').innerHTML = list.map(m => `
+      <button type="button" onclick="addToCart('${m.id}')"
+        class="text-left border border-slate-200 hover:border-red-500 bg-slate-50 hover:bg-red-50/40 rounded-2xl p-3 transition">
+        <p class="text-[10px] font-bold text-slate-400 uppercase">${m.cat}</p>
+        <p class="font-extrabold text-xs mt-0.5 leading-snug">${m.name}</p>
+        <p class="font-black text-red-600 text-xs mt-1">${rp(m.price)}</p>
+      </button>
+    `).join('');
+  }
+  document.getElementById('searchMenu').addEventListener('input', e => renderMenu(e.target.value));
 
-    function renderMenu(filter = '') {
-      const kw = filter.trim().toLowerCase();
-      const list = MENU_ITEMS.filter(m => !kw || m.name.toLowerCase().includes(kw) || m.cat.toLowerCase().includes(kw));
-      document.getElementById('menuGrid').innerHTML = list.map(m => `
-        <button type="button" onclick="addToCart('${m.id}')"
-          class="text-left border border-slate-200 hover:border-red-500 bg-slate-50 hover:bg-red-50/40 rounded-2xl p-3 transition">
-          <p class="text-[10px] font-bold text-slate-400 uppercase">${m.cat}</p>
-          <p class="font-extrabold text-xs mt-0.5 leading-snug">${m.name}</p>
-          <p class="font-black text-red-600 text-xs mt-1">${rp(m.price)}</p>
-        </button>
+  function addToCart(id) {
+    const item = MENU_ITEMS.find(m => m.id === id);
+    if (!item) return;
+    const found = cart.find(c => c.id === id);
+    if (found) found.qty++;
+    else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+    appliedClaim = null;
+    document.getElementById('claimInfo').classList.add('hidden');
+    renderCart();
+  }
+
+  function changeQty(id, delta) {
+    const idx = cart.findIndex(c => c.id === id);
+    if (idx === -1) return;
+    cart[idx].qty += delta;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    appliedClaim = null;
+    document.getElementById('claimInfo').classList.add('hidden');
+    renderCart();
+  }
+
+  function clearCart() {
+    cart = [];
+    appliedClaim = null;
+    document.getElementById('inputClaimCode').value = '';
+    document.getElementById('claimInfo').classList.add('hidden');
+    renderCart();
+  }
+
+  function getSubtotal() { return cart.reduce((sum, it) => sum + (it.price * it.qty), 0); }
+  function getDiscount() {
+    if (!appliedClaim) return 0;
+    const sub = getSubtotal();
+    const d = (Number(appliedClaim.diskonRp) || 0) + Math.floor(sub * (Number(appliedClaim.diskonPersen) || 0) / 100);
+    return Math.min(sub, d);
+  }
+
+  function renderCart() {
+    const box = document.getElementById('cartList');
+    if (!cart.length) {
+      box.innerHTML = '<p class="text-slate-400 text-center py-6">Keranjang masih kosong</p>';
+    } else {
+      box.innerHTML = cart.map(it => `
+        <div class="flex items-center justify-between gap-2 border border-slate-200 rounded-xl px-2.5 py-2">
+          <div class="min-w-0">
+            <p class="font-bold truncate">${it.name}</p>
+            <p class="text-[10px] text-slate-500">${rp(it.price)} × ${it.qty}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="changeQty('${it.id}', -1)" class="w-6 h-6 rounded-lg bg-slate-100 font-black">−</button>
+            <span class="w-4 text-center font-black">${it.qty}</span>
+            <button type="button" onclick="changeQty('${it.id}', 1)" class="w-6 h-6 rounded-lg bg-slate-100 font-black">+</button>
+          </div>
+        </div>
       `).join('');
     }
-    document.getElementById('searchMenu').addEventListener('input', e => renderMenu(e.target.value));
+    updateTotals();
+  }
 
-    function addToCart(id) {
-      const item = MENU_ITEMS.find(m => m.id === id);
-      if (!item) return;
-      const found = cart.find(c => c.id === id);
-      if (found) found.qty++;
-      else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
-      appliedClaim = null;
-      document.getElementById('claimInfo').classList.add('hidden');
-      renderCart();
-    }
+  function updateTotals() {
+    const sub = getSubtotal();
+    const disc = getDiscount();
+    const total = Math.max(0, sub - disc);
+    document.getElementById('lblSubtotal').textContent = rp(sub);
+    document.getElementById('lblDiskon').textContent = '- ' + rp(disc);
+    document.getElementById('lblTotal').textContent = rp(total);
 
-    function changeQty(id, delta) {
-      const idx = cart.findIndex(c => c.id === id);
-      if (idx === -1) return;
-      cart[idx].qty += delta;
-      if (cart[idx].qty <= 0) cart.splice(idx, 1);
-      appliedClaim = null;
-      document.getElementById('claimInfo').classList.add('hidden');
-      renderCart();
-    }
+    const method = document.getElementById('paymentMethod').value;
+    document.getElementById('cashBox').classList.toggle('hidden', method !== 'CASH');
+    const uang = Number(document.getElementById('inputUang').value) || 0;
+    const kembali = method === 'CASH' && uang > 0 ? Math.max(0, uang - total) : 0;
+    document.getElementById('lblKembali').textContent = rp(kembali);
+  }
 
-    function clearCart() {
-      cart = [];
-      appliedClaim = null;
-      document.getElementById('inputClaimCode').value = '';
-      document.getElementById('claimInfo').classList.add('hidden');
-      renderCart();
-    }
+  function onMemberChange() {
+    const wa = document.getElementById('memberSelect').value;
+    document.getElementById('claimBox').classList.toggle('hidden', !wa);
+    appliedClaim = null;
+    document.getElementById('claimInfo').classList.add('hidden');
+    updateTotals();
+  }
 
-    function getSubtotal() { return cart.reduce((sum, it) => sum + (it.price * it.qty), 0); }
-    function getDiscount() {
-      if (!appliedClaim) return 0;
-      const sub = getSubtotal();
-      const d = (Number(appliedClaim.diskonRp) || 0) + Math.floor(sub * (Number(appliedClaim.diskonPersen) || 0) / 100);
-      return Math.min(sub, d);
-    }
-
-    function renderCart() {
-      const box = document.getElementById('cartList');
-      if (!cart.length) {
-        box.innerHTML = '<p class="text-slate-400 text-center py-6">Keranjang masih kosong</p>';
-      } else {
-        box.innerHTML = cart.map(it => `
-          <div class="flex items-center justify-between gap-2 border border-slate-200 rounded-xl px-2.5 py-2">
-            <div class="min-w-0">
-              <p class="font-bold truncate">${it.name}</p>
-              <p class="text-[10px] text-slate-500">${rp(it.price)} × ${it.qty}</p>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="changeQty('${it.id}', -1)" class="w-6 h-6 rounded-lg bg-slate-100 font-black">−</button>
-              <span class="w-4 text-center font-black">${it.qty}</span>
-              <button type="button" onclick="changeQty('${it.id}', 1)" class="w-6 h-6 rounded-lg bg-slate-100 font-black">+</button>
-            </div>
-          </div>
-        `).join('');
+  async function checkClaimCode() {
+    const wa = document.getElementById('memberSelect').value;
+    const code = document.getElementById('inputClaimCode').value.trim().toUpperCase();
+    if (!wa || !code) return toast('Pilih member dan masukkan kode klaim.', true);
+    try {
+      const res = await callApi('lookupClaimCodeForPos', wa, code, getSubtotal(), appPin);
+      if (res.status !== 'success') {
+        appliedClaim = null;
+        document.getElementById('claimInfo').classList.add('hidden');
+        return toast(res.message || 'Kode klaim tidak valid.', true);
       }
+      appliedClaim = res.claim;
+      const info = document.getElementById('claimInfo');
+      info.textContent = '✓ ' + (appliedClaim.namaVoucher || 'Voucher') + ' diterapkan';
+      info.classList.remove('hidden');
       updateTotals();
+      toast('Kode klaim valid!', false);
+    } catch (err) {
+      toast('Gagal cek kode: ' + err.message, true);
     }
+  }
 
-    function updateTotals() {
-      const sub = getSubtotal();
-      const disc = getDiscount();
-      const total = Math.max(0, sub - disc);
-      document.getElementById('lblSubtotal').textContent = rp(sub);
-      document.getElementById('lblDiskon').textContent = '- ' + rp(disc);
-      document.getElementById('lblTotal').textContent = rp(total);
-
-      const method = document.getElementById('paymentMethod').value;
-      document.getElementById('cashBox').classList.toggle('hidden', method !== 'CASH');
-      const uang = Number(document.getElementById('inputUang').value) || 0;
-      const kembali = method === 'CASH' && uang > 0 ? Math.max(0, uang - total) : 0;
-      document.getElementById('lblKembali').textContent = rp(kembali);
-    }
-
-    function onMemberChange() {
-      const wa = document.getElementById('memberSelect').value;
-      document.getElementById('claimBox').classList.toggle('hidden', !wa);
-      appliedClaim = null;
-      document.getElementById('claimInfo').classList.add('hidden');
-      updateTotals();
-    }
-
-    async function checkClaimCode() {
-      const wa = document.getElementById('memberSelect').value;
-      const code = document.getElementById('inputClaimCode').value.trim().toUpperCase();
-      if (!wa || !code) return toast('Pilih member dan masukkan kode klaim.', true);
-      try {
-        const res = await callApi('lookupClaimCodeForPos', wa, code, getSubtotal(), appPin);
-        if (res.status !== 'success') {
-          appliedClaim = null;
-          document.getElementById('claimInfo').classList.add('hidden');
-          return toast(res.message || 'Kode klaim tidak valid.', true);
-        }
-        appliedClaim = res.claim;
-        const info = document.getElementById('claimInfo');
-        info.textContent = '✓ ' + (appliedClaim.namaVoucher || 'Voucher') + ' diterapkan';
-        info.classList.remove('hidden');
-        updateTotals();
-        toast('Kode klaim valid!', false);
-      } catch (err) {
-        toast('Gagal cek kode: ' + err.message, true);
+  async function loadShiftAndMembers() {
+    try {
+      const [sRes, mRes] = await Promise.all([
+        callApi('getShiftStateAndSummary', appPin),
+        callApi('getMembers', appPin)
+      ]);
+      if (sRes.status === 'success') {
+        shiftState = sRes;
+        const v = sRes.values || {};
+        document.getElementById('sumModal').textContent = rp(v.modalAwal);
+        document.getElementById('sumCash').textContent = rp(v.penjualanCash);
+        document.getElementById('sumQris').textContent = rp(v.qris);
+        document.getElementById('sumExp').textContent = rp(v.pengeluaran);
+        document.getElementById('lblShiftHeader').textContent = sRes.isOpen ? `Shift Aktif: ${sRes.shiftId}` : 'Shift Belum Dibuka';
+        document.getElementById('shiftModalStatus').textContent = sRes.isOpen
+          ? `Status: TERBUKA (${sRes.shiftId}) — Kasir: ${sRes.openKasir || '-'}`
+          : 'Status: TERTUTUP — Silakan buka shift baru.';
+        const locked = !sRes.isOpen || sRes.overdueClose;
+        document.getElementById('shiftLockBanner').classList.toggle('hidden', !locked);
+        document.getElementById('shiftLockText').textContent = sRes.overdueClose
+          ? 'Shift melewati jam 04:00. Wajib tutup shift terlebih dahulu!'
+          : 'POS terkunci: Buka shift kasir terlebih dahulu sebelum transaksi.';
       }
-    }
-
-    async function loadShiftAndMembers() {
-      try {
-        const [sRes, mRes] = await Promise.all([
-          callApi('getShiftStateAndSummary', appPin),
-          callApi('getMembers', appPin)
-        ]);
-        if (sRes.status === 'success') {
-          shiftState = sRes;
-          const v = sRes.values || {};
-          document.getElementById('sumModal').textContent = rp(v.modalAwal);
-          document.getElementById('sumCash').textContent = rp(v.penjualanCash);
-          document.getElementById('sumQris').textContent = rp(v.qris);
-          document.getElementById('sumExp').textContent = rp(v.pengeluaran);
-          document.getElementById('lblShiftHeader').textContent = sRes.isOpen ? `Shift Aktif: ${sRes.shiftId}` : 'Shift Belum Dibuka';
-          document.getElementById('shiftModalStatus').textContent = sRes.isOpen
-            ? `Status: TERBUKA (${sRes.shiftId}) — Kasir: ${sRes.openKasir || '-'}`
-            : 'Status: TERTUTUP — Silakan buka shift baru.';
-          const locked = !sRes.isOpen || sRes.overdueClose;
-          document.getElementById('shiftLockBanner').classList.toggle('hidden', !locked);
-          document.getElementById('shiftLockText').textContent = sRes.overdueClose
-            ? 'Shift melewati jam 04:00. Wajib tutup shift terlebih dahulu!'
-            : 'POS terkunci: Buka shift kasir terlebih dahulu sebelum transaksi.';
-        }
-        if (mRes.status === 'success') {
-          members = mRes.members || [];
-          const sel = document.getElementById('memberSelect');
-          const cur = sel.value;
-          sel.innerHTML = '<option value="">Umum (Non-Member)</option>' +
-            members.map(m => `<option value="${m.wa}">${m.nama} (${m.wa}) — ${m.poin} poin</option>`).join('');
-          sel.value = cur;
-        }
-      } catch (err) {
-        toast('Gagal sinkron data: ' + err.message, true);
+      if (mRes.status === 'success') {
+        members = mRes.members || [];
+        const sel = document.getElementById('memberSelect');
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">Umum (Non-Member)</option>' +
+          members.map(m => `<option value="${m.wa}">${m.nama} (${m.wa}) — ${m.poin} poin</option>`).join('');
+        sel.value = cur;
       }
+    } catch (err) {
+      toast('Gagal sinkron data: ' + err.message, true);
     }
+  }
 
-    async function submitShift(mode) {
-      const kasir = document.getElementById('shiftKasir').value.trim();
-      const nominal = Number(document.getElementById('shiftNominal').value) || 0;
-      if (!kasir) return toast('Nama kasir wajib diisi.', true);
-      try {
-        const res = await callApi('aksiShiftKasir', { pin: appPin, mode, kasir, nominal });
-        if (res.status !== 'success') return toast(res.message || 'Gagal aksi shift.', true);
-        toast(res.message, false);
-        closeModal('modalShift');
-        loadShiftAndMembers();
-      } catch (err) { toast('Error: ' + err.message, true); }
-    }
+  async function submitShift(mode) {
+    const kasir = document.getElementById('shiftKasir').value.trim();
+    const nominal = Number(document.getElementById('shiftNominal').value) || 0;
+    if (!kasir) return toast('Nama kasir wajib diisi.', true);
+    try {
+      const res = await callApi('aksiShiftKasir', { pin: appPin, mode, kasir, nominal });
+      if (res.status !== 'success') return toast(res.message || 'Gagal aksi shift.', true);
+      toast(res.message, false);
+      closeModal('modalShift');
+      loadShiftAndMembers();
+    } catch (err) { toast('Error: ' + err.message, true); }
+  }
 
-    async function submitExpense() {
-      const namaBarang = document.getElementById('expNama').value.trim();
-      const qty = Number(document.getElementById('expQty').value) || 1;
-      const hargaSatuan = Number(document.getElementById('expHarga').value) || 0;
-      const kasir = document.getElementById('expKasir').value.trim() || 'Kasir POS';
-      try {
-        const res = await callApi('simpanPengeluaranPos', { pin: appPin, namaBarang, qty, hargaSatuan, kasir });
-        if (res.status !== 'success') return toast(res.message || 'Gagal simpan pengeluaran.', true);
-        toast(res.message, false);
-        document.getElementById('expNama').value = '';
-        document.getElementById('expHarga').value = '';
-        closeModal('modalExpense');
-        loadShiftAndMembers();
-      } catch (err) { toast('Error: ' + err.message, true); }
-    }
+  async function submitExpense() {
+    const namaBarang = document.getElementById('expNama').value.trim();
+    const qty = Number(document.getElementById('expQty').value) || 1;
+    const hargaSatuan = Number(document.getElementById('expHarga').value) || 0;
+    const kasir = document.getElementById('expKasir').value.trim() || 'Kasir POS';
+    try {
+      const res = await callApi('simpanPengeluaranPos', { pin: appPin, namaBarang, qty, hargaSatuan, kasir });
+      if (res.status !== 'success') return toast(res.message || 'Gagal simpan pengeluaran.', true);
+      toast(res.message, false);
+      document.getElementById('expNama').value = '';
+      document.getElementById('expHarga').value = '';
+      closeModal('modalExpense');
+      loadShiftAndMembers();
+    } catch (err) { toast('Error: ' + err.message, true); }
+  }
 
-    async function submitNewMember() {
-      const nama = document.getElementById('newMemNama').value.trim();
-      const wa = document.getElementById('newMemWa').value.trim();
-      const cabang = document.getElementById('newMemCabang').value.trim();
-      try {
-        const res = await callApi('simpanMember', { pin: appPin, nama, wa, cabang, sumber: 'Kasir' });
-        if (res.status !== 'success') return toast(res.message || 'Gagal simpan member.', true);
-        toast(res.message, false);
-        document.getElementById('newMemNama').value = '';
-        document.getElementById('newMemWa').value = '';
-        closeModal('modalMember');
-        loadShiftAndMembers();
-      } catch (err) { toast('Error: ' + err.message, true); }
-    }
+  async function submitNewMember() {
+    const nama = document.getElementById('newMemNama').value.trim();
+    const wa = document.getElementById('newMemWa').value.trim();
+    const cabang = document.getElementById('newMemCabang').value.trim();
+    try {
+      const res = await callApi('simpanMember', { pin: appPin, nama, wa, cabang, sumber: 'Kasir' });
+      if (res.status !== 'success') return toast(res.message || 'Gagal simpan member.', true);
+      toast(res.message, false);
+      document.getElementById('newMemNama').value = '';
+      document.getElementById('newMemWa').value = '';
+      closeModal('modalMember');
+      loadShiftAndMembers();
+    } catch (err) { toast('Error: ' + err.message, true); }
+  }
 
-    async function checkoutOrder() {
-      if (!cart.length) return toast('Keranjang masih kosong.', true);
-      if (!shiftState.isOpen) return toast('Buka shift dulu sebelum transaksi.', true);
-      const memberWa = document.getElementById('memberSelect').value;
-      const memObj = members.find(m => m.wa === memberWa);
-      const btn = document.getElementById('btnCheckout');
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span> Menyimpan...';
-      try {
-        const payload = {
-          pin: appPin,
-          orderType: document.getElementById('orderType').value,
-          paymentMethod: document.getElementById('paymentMethod').value,
-          memberLabel: memObj ? memObj.nama : 'Umum',
-          memberWa,
-          wa: memberWa,
-          subtotalAsli: getSubtotal(),
-          uangDiterima: Number(document.getElementById('inputUang').value) || 0,
-          claimCode: appliedClaim ? appliedClaim.kode : '',
-          voucherName: appliedClaim ? appliedClaim.namaVoucher : '',
-          items: cart.map(it => ({
-            name: it.name, qty: it.qty,
-            origSubtotal: it.price * it.qty, subtotal: it.price * it.qty, discountRp: 0
-          }))
-        };
-        const res = await callApi('simpanNota', payload);
-        if (res.status !== 'success') return toast(res.message || 'Gagal menyimpan nota.', true);
-        toast(`Nota ${res.noNota} tersimpan! Total ${rp(res.total)}`, false);
-        clearCart();
-        document.getElementById('inputUang').value = '';
-        loadShiftAndMembers();
-      } catch (err) { toast('Error: ' + err.message, true); }
-      finally { btn.disabled = false; btn.textContent = 'Simpan Nota Transaksi'; }
-    }
+  async function checkoutOrder() {
+    if (!cart.length) return toast('Keranjang masih kosong.', true);
+    if (!shiftState.isOpen) return toast('Buka shift dulu sebelum transaksi.', true);
+    const memberWa = document.getElementById('memberSelect').value;
+    const memObj = members.find(m => m.wa === memberWa);
+    const btn = document.getElementById('btnCheckout');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Menyimpan...';
+    try {
+      const payload = {
+        pin: appPin,
+        orderType: document.getElementById('orderType').value,
+        paymentMethod: document.getElementById('paymentMethod').value,
+        memberLabel: memObj ? memObj.nama : 'Umum',
+        memberWa,
+        wa: memberWa,
+        subtotalAsli: getSubtotal(),
+        uangDiterima: Number(document.getElementById('inputUang').value) || 0,
+        claimCode: appliedClaim ? appliedClaim.kode : '',
+        voucherName: appliedClaim ? appliedClaim.namaVoucher : '',
+        items: cart.map(it => ({
+          name: it.name, qty: it.qty,
+          origSubtotal: it.price * it.qty, subtotal: it.price * it.qty, discountRp: 0
+        }))
+      };
+      const res = await callApi('simpanNota', payload);
+      if (res.status !== 'success') return toast(res.message || 'Gagal menyimpan nota.', true);
+      toast(`Nota ${res.noNota} tersimpan! Total ${rp(res.total)}`, false);
+      clearCart();
+      document.getElementById('inputUang').value = '';
+      loadShiftAndMembers();
+    } catch (err) { toast('Error: ' + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = 'Simpan Nota Transaksi'; }
+  }
 
-    document.getElementById('formPin').addEventListener('submit', async e => {
-      e.preventDefault();
-      const pin = document.getElementById('inputPin').value.trim();
-      const btn = document.getElementById('btnUnlock');
-      btn.disabled = true; btn.textContent = 'Memeriksa...';
-      try {
-        const res = await callApi('getShiftStateAndSummary', pin);
-        if (res.status !== 'success') return toast(res.message || 'PIN tidak valid.', true);
-        appPin = pin;
-        sessionStorage.setItem(PIN_STORAGE_KEY, pin);
-        document.getElementById('pinGate').classList.add('hidden');
-        renderMenu();
-        loadShiftAndMembers();
-      } catch (err) { toast('Gagal konek server: ' + err.message, true); }
-      finally { btn.disabled = false; btn.textContent = 'Masuk POS'; }
-    });
-
-    function logoutPin() {
-      appPin = '';
-      sessionStorage.removeItem(PIN_STORAGE_KEY);
-      document.getElementById('inputPin').value = '';
-      document.getElementById('pinGate').classList.remove('hidden');
-    }
-
-    (function init() {
+  document.getElementById('formPin').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pin = document.getElementById('inputPin').value.trim();
+    const btn = document.getElementById('btnUnlock');
+    btn.disabled = true; btn.textContent = 'Memeriksa...';
+    try {
+      const res = await callApi('getShiftStateAndSummary', pin);
+      if (res.status !== 'success') return toast(res.message || 'PIN tidak valid.', true);
+      appPin = pin;
+      sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+      document.getElementById('pinGate').classList.add('hidden');
       renderMenu();
-      loadMenuFromCsv(false);
-      const saved = sessionStorage.getItem(PIN_STORAGE_KEY);
-      if (saved) {
-        appPin = saved;
-        document.getElementById('pinGate').classList.add('hidden');
-        loadShiftAndMembers();
-      }
-    })();
-  </script>
+      loadShiftAndMembers();
+    } catch (err) { toast('Gagal konek server: ' + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = 'Masuk POS'; }
+  });
+
+  function logoutPin() {
+    appPin = '';
+    sessionStorage.removeItem(PIN_STORAGE_KEY);
+    document.getElementById('inputPin').value = '';
+    document.getElementById('pinGate').classList.remove('hidden');
+  }
+
+  (function init() {
+    renderMenu();
+    loadMenuFromCsv(false);
+    const saved = sessionStorage.getItem(PIN_STORAGE_KEY);
+    if (saved) {
+      appPin = saved;
+      document.getElementById('pinGate').classList.add('hidden');
+      loadShiftAndMembers();
+    }
+  })();
+</script>
 </body>
 </html>
